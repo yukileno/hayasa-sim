@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>速さシミュレーター</title>
+<meta name="description" content="小学5年算数「速さ」の3D学習アプリ。動物や乗り物を走らせて、速さ・道のり・時間の関係を調べます。">
+<style>
+:root{color-scheme:light;--ink:#17233f;--sub:#4c5876;--line:#d5dbe8;--a:#e5482d;--b:#1f6fe0;--ok:#0c8f62;--sun:#ffce3a;--soft:#f2f5fb}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:auto minmax(0,1fr);background:#8fd0f5;color:var(--ink);font:17px/1.6 "UD デジタル 教科書体 NP-R","UD Digi Kyokasho NP-R","Hiragino Maru Gothic ProN","BIZ UDPGothic","Noto Sans JP","Noto Sans CJK JP",sans-serif;overflow:hidden}
+b,strong,h1,h2,h3,button,th{font-family:"UD デジタル 教科書体 NP-B","UD Digi Kyokasho NP-B","Hiragino Maru Gothic ProN","BIZ UDPGothic","Noto Sans JP","Noto Sans CJK JP",sans-serif;font-weight:700}
+button{font-size:16px;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #d6006c;outline-offset:2px}
+rt{font-size:.52em;font-weight:400}
+header{display:flex;align-items:center;gap:20px;background:var(--ink);color:#fff;padding:8px max(16px,env(safe-area-inset-left))}
+h1{font-size:23px;line-height:1.2;margin:0;white-space:nowrap}
+nav{display:flex;gap:4px;flex:1}
+nav button{min-height:46px;padding:0 15px;border-radius:10px;color:#dfe6f7;white-space:nowrap}
+nav button:hover{background:#2a3a62}
+nav button[aria-current=page]{background:var(--sun);color:var(--ink)}
+#full{min-height:44px;padding:0 14px;border:2px solid #5a6a94;border-radius:10px;font-size:14px;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) 384px}
+#stage{position:relative;overflow:hidden;background:#8fd0f5}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lab span{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;line-height:1.25;padding:3px 9px;border-radius:8px;background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 4px #17233f40}
+#lab .a{background:var(--a);color:#fff}#lab .b{background:var(--b);color:#fff}#lab .g{background:var(--ink);color:#fff}
+#lab .m{background:none;box-shadow:none;font-size:14px;padding:0;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+#view{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+#view button{background:#fff;min-height:44px;padding:0 14px;border-radius:12px;font-size:14px;box-shadow:0 3px 0 #3d86b4}
+#view button[aria-pressed=true]{background:var(--ink);color:#fff}
+#clock{position:absolute;left:12px;top:12px;background:var(--ink);color:#fff;border-radius:12px;padding:5px 16px;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.35}
+#bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 14px 8px 8px;box-shadow:0 3px 0 #17233f33}
+#bar button{flex:none;min-height:48px;border-radius:11px;padding:0 16px;white-space:nowrap}
+#play{background:var(--ink);color:#fff;min-width:118px;font-size:18px}
+#rew{background:var(--soft);border:2px solid var(--line)}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--ink);cursor:pointer}
+#panel{background:#fff;overflow-y:auto;padding:18px 22px 28px;overscroll-behavior:contain}
+h2{font-size:23px;line-height:1.3;margin:0 0 8px}
+h3{font-size:17px;margin:20px 0 8px}
+p{margin:0 0 10px}
+.ref{color:var(--sub);font-size:14px;margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.btn{min-height:46px;padding:6px 14px;border-radius:12px;background:var(--soft);border:2px solid var(--line);line-height:1.3}
+.btn:hover{border-color:var(--ink)}
+.btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.go{background:var(--ink);color:#fff;border-color:var(--ink);width:100%;font-size:18px;min-height:52px}
+.go:hover{background:#26365f}
+.opts{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.opts .btn{min-height:54px}
+.opts .good{background:#d9f5e9;border-color:var(--ok);opacity:1}.opts .bad{background:#ffe3df;border-color:var(--a);opacity:1}
+.say{background:var(--soft);border-radius:12px;padding:11px 14px;margin:10px 0}
+.say.good{background:#d9f5e9}.say.bad{background:#ffe9e5}
+.q{font-size:19px;line-height:1.55}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.card{border:2px solid var(--line);border-radius:14px;padding:6px 8px 9px;text-align:center;line-height:1.4}
+.card.a{border-color:var(--a)}.card.b{border-color:var(--b)}
+.card img{width:100%;max-width:120px;aspect-ratio:3/2;object-fit:contain;display:block;margin:auto}
+.card select{font:inherit;font-size:16px;width:100%;height:42px;border:2px solid var(--line);border-radius:9px;background:#fff}
+.a-t{color:var(--a)}.b-t{color:var(--b)}
+input[type=text]{font:inherit;font-size:20px;width:5.2em;height:48px;border:2px solid var(--ink);border-radius:10px;padding:0 10px;text-align:right}
+input.okk{border-color:var(--ok);background:#d9f5e9}
+label.sl{display:grid;grid-template-columns:4.6em 1fr 5em;align-items:center;gap:8px;min-height:44px;font-size:16px}
+label.sl output{text-align:right;font-weight:700}
+svg{display:block;width:100%;height:auto;margin:4px 0 10px}
+svg text{font-size:14px;fill:var(--ink);text-anchor:middle;font-weight:700}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;text-align:center;line-height:1.3}
+th,td{border:1px solid var(--line);padding:6px 3px}th{background:var(--soft);text-align:left;padding-left:6px}td{min-width:36px}
+tr.k td{font-weight:700;color:#b02a5b;background:#fff3f7}
+.dots{display:flex;gap:5px;margin:2px 0 12px}.dots i{flex:1;height:9px;border-radius:9px;background:var(--line)}.dots .o{background:var(--ok)}.dots .x{background:var(--a)}.dots .n{background:var(--ink)}
+#fail{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+@media(max-width:1100px){h1{font-size:19px}nav button{padding:0 9px;font-size:15px}header{gap:10px}main{grid-template-columns:minmax(0,1fr) 340px}}
+@media(max-width:860px),(max-aspect-ratio:1/1){
+ main{grid-template-columns:none;grid-template-rows:minmax(0,1fr) minmax(0,1.15fr)}
+ header{flex-wrap:wrap;gap:4px 12px;padding-block:6px}h1{flex:1}nav{order:3;flex-basis:100%;overflow-x:auto}nav button{flex:1 0 auto;padding:0 8px;min-height:44px;font-size:14px}
+ #panel{padding:14px 16px 24px}#clock{font-size:20px;padding:4px 12px}#view button{font-size:13px;padding:0 10px}#bar{left:8px;right:8px;bottom:8px;padding:6px 10px 6px 6px}#play{min-width:96px;font-size:16px}#rew{padding:0 10px!important}#lab span{font-size:13px;padding:2px 6px}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>速さシミュレーター</h1>
+ <nav aria-label="学習メニュー"><button data-tab="cmp">くらべる</button><button data-tab="calc">求める</button><button data-tab="unit">時速・分速・秒速</button><button data-tab="tun">トンネル</button><button data-tab="meet">いつ会える？</button><button data-tab="quiz">チャレンジ</button></nav>
+ <button id="full">全画面</button>
+</header>
+<main>
+ <section id="stage" aria-label="3Dの画面">
+  <canvas id="gl" tabindex="0" aria-label="走るようすの3D表示。ドラッグまたは矢印キーで見る向きを変えられます"></canvas>
+  <div id="lab" aria-hidden="true"></div>
+  <div id="clock">0秒</div>
+  <div id="view"><button id="vChase" aria-pressed="false">近くで見る</button><button id="vHome">もとの向き</button></div>
+  <div id="bar"><button id="play">スタート</button><button id="rew">最初から</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="時間を動かす"></div>
+ </section>
+ <section id="panel" aria-label="学習パネル"></section>
+</main>
+<script>
+{
+'use strict';
+const $=s=>document.querySelector(s), PI=Math.PI, TAU=PI*2;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const C={white:'#ffffff'};
+const num=x=>String(Math.round(x*100)/100), about=x=>Math.abs(x*10-Math.round(x*10))<1e-6?num(x):'約'+Math.round(x*10)/10;
+const R=(a,b)=>`<ruby>${a}<rt>${b}</rt></ruby>`;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('hayasa.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('hayasa.'+k,JSON.stringify(v))}catch{}}};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),any=a=>a[rnd(0,a.length-1)],shuf=a=>{a=[...a];for(let i=a.length;i--;){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- 行列 ---------- */
+const I4=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+const mul=(a,b)=>{const o=Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
+const tr=(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1], sc=(x,y=x,z=x)=>[x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1];
+const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]};
+const ry=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]};
+const rz=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]};
+const chain=(...m)=>m.reduce(mul);
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+const lerp3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
+const mp=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]];
+const md=(m,p)=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2],m[1]*p[0]+m[5]*p[1]+m[9]*p[2],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]];
+const look=(e,t,u)=>{const z=nrm(sub(e,t)),x=nrm(cross(u,z)),y=cross(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1]};
+const persp=(f,a,n,r)=>{const t=1/Math.tan(f/2);return[t/a,0,0,0,0,t,0,0,0,0,(r+n)/(n-r),-1,0,0,2*r*n/(n-r),0]};
+const orth=(s,n,f)=>[1/s,0,0,0,0,1/s,0,0,0,0,-2/(f-n),0,0,0,-(f+n)/(f-n),1];
+const centroid=ps=>{const c=[0,0,0];for(const p of ps){c[0]+=p[0];c[1]+=p[1];c[2]+=p[2]}return c.map(v=>v/ps.length)};
+
+/* ---------- WebGL ---------- */
+const cv=$('#gl'), gl=cv.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:false});
+if(!gl){$('#stage').innerHTML='<div id="fail"><b>この端末では3Dを表示できません。<br>ブラウザを新しくするか、別の端末で開いてください。</b></div>';throw new Error('WebGL2 unavailable')}
+const VS=`#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aC;layout(location=3) in vec3 aM;
+uniform mat4 uVP,uM,uL;out vec3 vP,vN;out vec4 vC,vS;out vec3 vM;
+void main(){vec4 w=uM*vec4(aP,1.);vP=w.xyz;vN=mat3(uM)*aN;vC=aC;vM=aM;vS=uL*w;gl_Position=uVP*w;}`;
+const FS=`#version 300 es
+precision highp float;precision highp sampler2DShadow;
+in vec3 vP,vN;in vec4 vC,vS;in vec3 vM;out vec4 o;
+uniform vec3 uGr;uniform float uFg;uniform vec3 uEye,uB0,uB1,uSun;uniform vec2 uRes;uniform float uAlpha,uDash,uShade;uniform int uMode,uSide;uniform sampler2DShadow uSh;
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+float shadow(vec3 n){vec3 p=vS.xyz/vS.w*.5+.5;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;
+ float b=.0012+.0035*(1.-max(dot(n,uSun),0.)),s=0.,a=fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)*6.283;mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));
+ for(int i=0;i<16;i++){float t=float(i)*2.39996,q=sqrt((float(i)+.5)/16.)*.0042;s+=texture(uSh,vec3(p.xy+r*vec2(cos(t),sin(t))*q,p.z-b));}return s/16.;}
+vec3 env(vec3 r){vec3 c=mix(vec3(.62,.47,.22),vec3(.86,.92,1.),smoothstep(-.35,.35,r.y));c+=vec3(1.5)*smoothstep(.86,.93,dot(r,normalize(vec3(-.6,.55,.6))));c+=vec3(.7)*smoothstep(.9,.96,dot(r,normalize(vec3(.8,.35,.35))));return c;}
+void main(){
+ vec2 q=gl_FragCoord.xy/uRes-.5;vec3 bg=lin(mix(uB0,uB1,smoothstep(.02,.5,q.y)));
+ if(uMode==3){o=vec4(pow(bg,vec3(1./2.2)),1.);return;}
+ vec3 n=normalize(vN),v=normalize(uEye-vP);float f=dot(n,v);
+ if(uSide==1&&f>0.)discard;if(uSide==2&&f<=0.)discard;
+ if(uDash>0.&&fract(vM.z/uDash)>.55)discard;
+ if(f<0.)n=-n;float sh=mix(1.,shadow(n),uShade);
+ if(uMode==1){vec3 g=lin(uGr)*mix(vec3(.50,.52,.62),vec3(1.),sh);float d=length(vP.xz-uEye.xz);g=mix(g,bg,smoothstep(uFg,uFg*3.2,d));o=vec4(pow(g,vec3(1./2.2)),1.);return;}
+ vec3 c=lin(vC.rgb);float ro=vM.x,me=vM.y;
+ if(uMode==2){vec2 g=vP.xz,w=fwidth(g);vec2 a=abs(fract(g-.5)-.5)/w,b=abs(fract(g*2.-.5)-.5)/w/2.;
+  float l1=1.-clamp(min(a.x,a.y)-.35,0.,1.),l2=1.-clamp(min(b.x,b.y)-.1,0.,1.);float fade=clamp(.16/max(w.x,w.y),0.,1.);
+  c=mix(c,lin(vec3(.45,.73,.93)),max(l1*.85,l2*.33*fade));}
+ float nl=max(dot(n,uSun),0.);vec3 h=normalize(uSun+v);float nh=max(dot(n,h),0.),a2=ro*ro*ro*ro,d=nh*nh*(a2-1.)+1.;
+ float sp=a2/(3.1416*d*d+1e-4)*.25;float fr=pow(1.-abs(f),5.);vec3 F=mix(vec3(.04),c,me);F+=(max(vec3(1.-ro),F)-F)*fr;
+ vec3 am=mix(vec3(.50,.42,.34),vec3(.62,.67,.76),n.y*.5+.5);
+ vec3 col=c*(1.-me)*(am+nl*sh*vec3(.74,.69,.62)+max(dot(n,v),0.)*.2);
+ col+=F*env(reflect(-v,n))*mix(1.,.25,ro)*mix(.55,1.,sh)+F*sp*nl*sh*1.6;
+ col=mix(col,1.-exp(-col*1.6),smoothstep(.75,1.6,max(col.r,max(col.g,col.b)))*.6);
+ float al=vC.a*uAlpha;if(uAlpha<1.)al=clamp(al+fr*.35,0.,1.);
+ o=vec4(pow(max(col,0.),vec3(1./2.2)),al);}`;
+const mk=(vs,fs)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);const u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){const k=gl.getActiveUniform(p,i).name;u[k]=gl.getUniformLocation(p,k)}return{p,u}};
+const main=mk(VS,FS), depth=mk(`#version 300 es
+layout(location=0) in vec3 aP;uniform mat4 uVP,uM;void main(){gl_Position=uVP*uM*vec4(aP,1.);}`,`#version 300 es
+precision mediump float;void main(){}`);
+const SZ=2048, shT=gl.createTexture(), shF=gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D,shT);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SZ,SZ);
+for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shT,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+
+const rgbC={};const rgb=h=>rgbC[h]||(rgbC[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));
+class Mesh{
+ constructor(){this.d=new Float32Array(7800);this.k=0;this.T=null;this.ro=.6;this.me=0;this.vao=gl.createVertexArray();this.vb=gl.createBuffer();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.vb);[3,3,4,3].reduce((o,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,52,o);return o+n*4},0);this.n=0}
+ clear(){this.k=0;this.T=null;this.ro=.6;this.me=0;return this}
+ mat(ro,me=0){this.ro=ro;this.me=me;return this}
+ at(...m){this.T=m.length?chain(...m):null;return this}
+ v(p,n,c,x=0){if(this.T){p=mp(this.T,p);n=nrm(md(this.T,n))}let d=this.d,k=this.k;if(k+13>d.length){d=new Float32Array(d.length*2);d.set(this.d);this.d=d}d[k]=p[0];d[k+1]=p[1];d[k+2]=p[2];d[k+3]=n[0];d[k+4]=n[1];d[k+5]=n[2];d[k+6]=c[0];d[k+7]=c[1];d[k+8]=c[2];d[k+9]=1;d[k+10]=this.ro;d[k+11]=this.me;d[k+12]=x;this.k=k+13}
+ tri(a,b,c,na,nb,nc,k){this.v(a,na,k);this.v(b,nb,k);this.v(c,nc,k)}
+ up(){gl.bindBuffer(gl.ARRAY_BUFFER,this.vb);gl.bufferData(gl.ARRAY_BUFFER,this.d.subarray(0,this.k),gl.DYNAMIC_DRAW);this.n=this.k/13;return this}
+ poly(ps,n,col){const k=rgb(col);for(let i=1;i<ps.length-1;i++)this.tri(ps[0],ps[i],ps[i+1],n,n,n,k);return this}
+ quad(a,b,c,d,n1,n2,col){const k=rgb(col);this.tri(a,b,c,n1,n2,n2,k);this.tri(a,c,d,n1,n2,n1,k);return this}
+ tube(a,b,r,col,o=0,sg=7){const d=sub(b,a),L=len(d);if(L<1e-6)return this;const z=nrm(d),x=nrm(cross(Math.abs(z[1])>.9?[1,0,0]:[0,1,0],z)),y=cross(z,x),k=rgb(col);
+  const ns=[],as=[],bs=[];for(let i=0;i<sg;i++){const t=i/sg*TAU,p=Math.cos(t),q=Math.sin(t),n=[x[0]*p+y[0]*q,x[1]*p+y[1]*q,x[2]*p+y[2]*q];ns.push(n);as.push(add(a,n,r));bs.push(add(b,n,r))}
+  for(let i=0;i<sg;i++){const j=(i+1)%sg,n1=ns[i],n2=ns[j];this.v(as[i],n1,k,o);this.v(bs[i],n1,k,o+L);this.v(bs[j],n2,k,o+L);this.v(as[i],n1,k,o);this.v(bs[j],n2,k,o+L);this.v(as[j],n2,k,o)}return this}
+ dash(a,b,r,col,gap){if(gap<.02)return this.tube(a,b,r,col);const L=len(sub(b,a)),n=Math.max(2,Math.round(L/.5));for(let i=0;i<n;i++)this.tube(lerp3(a,b,i/n+gap/2/n),lerp3(a,b,(i+1)/n-gap/2/n),r,col);return this}
+ ball(c,r,col,sg=10){const k=rgb(col),P=(i,j)=>{const t=i/sg*PI,f=j/sg*TAU;return[Math.sin(t)*Math.cos(f),Math.cos(t),Math.sin(t)*Math.sin(f)]};for(let i=0;i<sg;i++)for(let j=0;j<sg;j++){const a=P(i,j),b=P(i+1,j),d=P(i+1,j+1),e=P(i,j+1);this.tri(add(c,a,r),add(c,b,r),add(c,d,r),a,b,d,k);this.tri(add(c,a,r),add(c,d,r),add(c,e,r),a,d,e,k)}return this}
+ /* ring:[x,z,nx,nz] を輪郭 prof:[外へのずれ,高さ,色] にそって立ち上げる */
+ loft(ring,prof,col,cap=3){const m=prof.length,sn=[];for(let j=0;j<m-1;j++){const a=prof[j],b=prof[j+1];sn.push(nrm([b[1]-a[1],-(b[0]-a[0]),0]))}
+  const N=(j,g)=>{const s=sn[j],t=sn[j+g];return t&&s[0]*t[0]+s[1]*t[1]>.7?nrm(add(s,t)):s};
+  const pt=(r,p)=>[r[0]+r[2]*p[0],p[1],r[1]+r[3]*p[0]],nn=(r,n)=>[r[2]*n[0],n[1],r[3]*n[0]];
+  for(let j=0;j<m-1;j++){const a=prof[j],b=prof[j+1],k=rgb(b[2]||col),na=N(j,-1),nb=N(j,1);
+   for(let i=0;i<ring.length;i++){const r=ring[i],s=ring[(i+1)%ring.length];const A=pt(r,a),B=pt(s,a),D=pt(r,b),E=pt(s,b);this.tri(A,D,E,nn(r,na),nn(r,nb),nn(s,nb),k);this.tri(A,E,B,nn(r,na),nn(s,nb),nn(s,na),k)}}
+  if(cap&1)this.poly(ring.map(r=>pt(r,prof[m-1])),[0,1,0],prof[m-1][2]||col);if(cap&2)this.poly(ring.map(r=>pt(r,prof[0])),[0,-1,0],prof[0][2]||col);return this}
+}
+const CIR=(n=48)=>Array.from({length:n},(_,i)=>[0,0,Math.cos(i/n*TAU),Math.sin(i/n*TAU)]);
+/* 多角形(反時計回りx,z)→角丸リング */
+const roundRing=(ps,r,sg=4)=>{const n=ps.length,area=ps.reduce((s,p,i)=>{const q=ps[(i+1)%n];return s+p[0]*q[1]-q[0]*p[1]},0),g=area>0?1:-1,o=[];for(let i=0;i<n;i++){const a=ps[(i+n-1)%n],b=ps[i],c=ps[(i+1)%n];const f=(p,q)=>{const d=[q[0]-p[0],q[1]-p[1]],l=Math.hypot(...d);return[d[1]/l*g,-d[0]/l*g]};const u=f(a,b),v=f(b,c),k=1+u[0]*v[0]+u[1]*v[1],cx=b[0]-(u[0]+v[0])/k*r,cz=b[1]-(u[1]+v[1])/k*r;const m=r?sg:1;for(let j=0;j<=m;j++){let x=mix(u[0],v[0],j/m),z=mix(u[1],v[1],j/m);const l=Math.hypot(x,z);x/=l;z/=l;o.push([cx+x*r,cz+z*r,x,z])}}return o};
+const bev=(h,b,o=0,col)=>[[o-b,0,col],[o-b*.3,b*.3,col],[o,b,col],[o,h-b,col],[o-b*.3,h-b*.3,col],[o-b,h,col]];
+/* 平らな辺が手前(+z)にくる正多角形 */
+const regular=(n,s)=>{const q=s/2/Math.sin(PI/n);return Array.from({length:n},(_,i)=>{const a=PI/2+PI/n+i*TAU/n;return[q*Math.cos(a),q*Math.sin(a)]})};
+
+/* ---------- 描画 ---------- */
+const FOV=.56, SUN=nrm([-.52,1,.46]);
+const YEL=[[1,.86,.40],[.965,.70,.12]], WHT=[[1,1,1],[1,1,1]];
+const floor=new Mesh();floor.poly([[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]],[0,1,0],C.white).up();
+const paper=new Mesh();
+/* items:{m:Mesh,e:Mesh(線),M,alpha,hid} */
+function render(sc3,cam,x,y,w,h,bg){
+ const Rr=sc3.R,ct=sc3.c,Lv=look(add(ct,SUN,Rr*3),ct,[0,0,1]),L=mul(orth(Rr*1.25,.1,Rr*6),Lv);
+ const each=f=>{for(const it of sc3.items){if(it.m)f(it,it.m,0);if(it.e)f(it,it.e,1)}};
+ gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);
+ if(!sc3.baked){sc3.baked=true;gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.viewport(0,0,SZ,SZ);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(depth.p);gl.uniformMatrix4fv(depth.u.uVP,false,L);
+ each((it,m)=>{if(it.alpha<.05||it.noShadow)return;gl.uniformMatrix4fv(depth.u.uM,false,it.M||I4());gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n)})}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(x,y,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,w,h);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);
+ const u=main.u;gl.useProgram(main.p);gl.uniform2f(u.uRes,w,h);gl.uniform3fv(u.uB0,bg[0]);gl.uniform3fv(u.uB1,bg[1]);gl.uniform3fv(u.uSun,SUN);gl.uniform3fv(u.uEye,cam.eye);gl.uniform1f(u.uShade,1);gl.uniform1f(u.uDash,0);gl.uniform1f(u.uAlpha,1);gl.uniform1i(u.uSide,0);gl.uniform1i(u.uSh,0);gl.uniformMatrix4fv(u.uL,false,L);
+ const go=(m,M)=>{gl.uniformMatrix4fv(u.uM,false,M||I4());gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n)};
+ gl.depthMask(false);gl.disable(gl.DEPTH_TEST);gl.uniform1i(u.uMode,3);gl.uniformMatrix4fv(u.uVP,false,I4());go(floor,rx(PI/2));gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
+ gl.uniformMatrix4fv(u.uVP,false,cam.vp);gl.uniform1i(u.uMode,1);gl.uniform3fv(u.uGr,sc3.gr||[1,1,1]);gl.uniform1f(u.uFg,sc3.gr?55:1e4);gl.uniform1f(u.uShade,sc3.shade??1);go(floor,mul(tr(ct[0],-.06,ct[2]),sc(Rr*(sc3.big||1.2))));
+ if(sc3.paper){gl.uniform1i(u.uMode,2);go(paper)}
+ gl.uniform1i(u.uMode,0);
+
+ for(const it of sc3.items)if(it.m&&it.alpha>=1){gl.uniform1f(u.uShade,1);go(it.m,it.M)}
+ gl.disable(gl.POLYGON_OFFSET_FILL);
+ for(const it of sc3.items)if(it.e&&(it.ea??1)>=1&&it.alpha>=1)go(it.e,it.M);
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE);
+ for(const it of sc3.items)if(it.alpha<1&&it.alpha>.01){
+  if(it.m){gl.uniform1f(u.uAlpha,it.alpha);gl.uniform1f(u.uShade,.25);gl.depthMask(false);for(const s of[1,2]){gl.uniform1i(u.uSide,s);go(it.m,it.M)}gl.uniform1i(u.uSide,0);
+   if(it.e){gl.depthMask(true);gl.colorMask(false,false,false,false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.2,2);go(it.m,it.M);gl.disable(gl.POLYGON_OFFSET_FILL);gl.colorMask(true,true,true,true)}}
+  if(it.e){gl.depthMask(false);gl.depthFunc(gl.GREATER);gl.uniform1f(u.uDash,.42);gl.uniform1f(u.uAlpha,.6*(it.ea??1));go(it.e,it.M);gl.uniform1f(u.uDash,0);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.uniform1f(u.uAlpha,it.ea??1);go(it.e,it.M)}
+  gl.depthMask(true)}
+ gl.uniform1f(u.uAlpha,1);gl.disable(gl.BLEND);for(const it of sc3.items)if(it.top)go(it.m,it.M);
+}
+const camOf=(yaw,pit,dist,t,asp,sy=0)=>{const e=[t[0]+dist*Math.cos(pit)*Math.sin(yaw),t[1]+dist*Math.sin(pit),t[2]+dist*Math.cos(pit)*Math.cos(yaw)];const V=look(e,t,pit>1.5?[-Math.sin(yaw),0,-Math.cos(yaw)]:[0,1,0]);return{eye:e,V,vp:mul(tr(0,sy,0),mul(persp(FOV,asp,dist*.12,dist*8+60),V))}};
+/* 全点が画面に入る距離 */
+const fitDist=(pts,yaw,pit,t,asp,mx=1,my=1)=>{const V=camOf(yaw,pit,1,t,asp).V,ty=Math.tan(FOV/2),tx=ty*asp;let d=1;for(const p of pts){const q=mp(V,p),z=q[2]+1;d=Math.max(d,Math.abs(q[0])/(tx*mx)+z,Math.abs(q[1])/(ty*my)+z)}return d};
+
+
+
+/* ---------- 形をつくる道具 ---------- */
+const ell=(m,c,r,col,rot,sg=14)=>{const k=rgb(col),old=m.T;m.T=rot?mul(tr(...c),rot):tr(...c);const P=(i,j)=>{const t=i/sg*PI,f=j/sg*TAU,x=Math.sin(t)*Math.cos(f),y=Math.cos(t),z=Math.sin(t)*Math.sin(f);return[[x*r[0],y*r[1],z*r[2]],nrm([x/r[0],y/r[1],z/r[2]])]};
+ for(let i=0;i<sg;i++)for(let j=0;j<sg;j++){const a=P(i,j),b=P(i+1,j),d=P(i+1,j+1),e=P(i,j+1);m.tri(a[0],b[0],d[0],a[1],b[1],d[1],k);m.tri(a[0],d[0],e[0],a[1],d[1],e[1],k)}m.T=old;return m};
+const limb=(m,a,b,r,col,r2)=>{m.tube(a,b,r,col,0,10);ell(m,a,[r,r,r],col,null,8);ell(m,b,[r2||r,r2||r,r2||r],col,null,8);return m};
+/* 横から見た形(x,y)を幅wで押し出す */
+const side=(m,ps,w,col,r=.08,z=0,b=.06)=>{const old=m.T;m.T=chain(old||I4(),tr(0,0,z),rx(-PI/2),tr(0,-w/2,0));m.loft(roundRing(ps,r,4),bev(w,b),col);m.T=old;return m};
+const boxp=(x0,x1,y0,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+const mesh=(f,ro=.6,me=0)=>{const m=new Mesh().mat(ro,me);f(m);return m.up()};
+const wheel=(r,w,rim='#cfd6e0')=>mesh(m=>{m.at(rx(PI/2),tr(0,-w/2,0)).loft(CIR(24),[[r-.05,0],[r,.04],[r,w-.04],[r-.05,w]],'#2b2f38');for(const y of[-.012,w+.002])m.at(rx(PI/2),tr(0,y-w/2,0)).loft(CIR(20),[[r*.6,0],[r*.6,.012]],rim);for(let i=0;i<4;i++){for(const z of[-w/2-.02,w/2+.02]){const a=i*PI/2;m.at().tube([0,0,z],[Math.cos(a)*r*.55,Math.sin(a)*r*.55,z],.03,'#6b7485')}}},.4);
+
+/* ---------- 走るもの(+xが前) ---------- */
+/* parts:{m,p:[支点],k:'swing'|'wheel',ph,amp,r} */
+const swing=(m,p,ph,amp=.6)=>({m,p,k:'swing',ph,amp});
+function person(shirt,pants,hair,cap){
+ const skin='#f4c7a1',body=mesh(m=>{side(m,[[-.2,.95],[.2,.95],[.25,1.62],[-.22,1.62]],.5,shirt,.09,0,.1);side(m,boxp(-.2,.2,.82,1.02),.46,pants,.08);m.at().tube([0,1.6,0],[.03,1.78,0],.09,skin);ell(m,[.06,2.05,0],[.33,.35,.32],skin);ell(m,[-.02,2.14,0],[.36,.33,.35],cap||hair);if(cap)ell(m,[.34,2.17,0],[.2,.04,.2],cap);else ell(m,[-.18,1.95,0],[.2,.28,.3],hair);for(const z of[-.12,.12])ell(m,[.375,2.03,z],[.025,.045,.03],'#22262f',null,8)}),
+ leg=c=>mesh(m=>{limb(m,[0,0,0],[.05,-.42,0],.12,pants);limb(m,[.05,-.42,0],[-.06,-.8,0],.085,skin);ell(m,[.04,-.85,0],[.19,.08,.1],c)}),arm=mesh(m=>{limb(m,[0,0,0],[-.04,-.3,0],.085,shirt);limb(m,[-.04,-.3,0],[.2,-.45,0],.07,skin)});
+ const l=leg('#ffffff');return{parts:[{m:body},swing(l,[0,.9,.13],0,.75),swing(l,[0,.9,-.13],PI,.75),swing(arm,[0,1.52,.31],PI,.8),swing(arm,[0,1.52,-.31],0,.8)],h:2.45,len:1.1};
+}
+function beast(o){const b=mesh(o.body,.75),mk=(d)=>mesh(m=>{limb(m,[0,.05,0],[d*.1,-o.lh*.5,0],o.lr,o.col,o.lr*.8);limb(m,[d*.1,-o.lh*.5,0],[-d*.04,-o.lh+.05,0],o.lr*.75,o.leg||o.col);ell(m,[.04-d*.04,-o.lh+.05,0],[o.lr*1.1,.06,o.lr*.95],o.hoof||o.col,null,8)},.75);const f=mk(-1),r=mk(1),A=o.amp||.7;
+ return{parts:[{m:b},swing(f,[o.fx,o.lh,o.w],0,A),swing(f,[o.fx,o.lh,-o.w],.7,A),swing(r,[o.rx,o.lh,o.w],PI,A),swing(r,[o.rx,o.lh,-o.w],PI+.7,A)],h:o.h,len:o.len}}
+const spots=(m,n,rx_,ry_,rz_,cx,cy,r,col)=>{for(let i=0;i<n;i++){const u=((i*.618)%1)*2-1,a=(i*2.399)%TAU,s=Math.sqrt(1-u*u*.8);const y=Math.sin(a),z=Math.cos(a);if(y<-.6)continue;const p=[cx+u*rx_*.85,cy+y*ry_*s,z*rz_*s];const k=r*(.8+.4*((i*.37)%1));ell(m,p,[k,k*(.35+.65*Math.abs(z)),k*(.35+.65*Math.abs(y))*.8+.01],col,null,7)}};
+const kid=(s,p,h,c)=>()=>person(s,p,h,c);
+function bike(shirt,cap){const w=mesh(m=>{const n=24;for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU;m.tube([Math.cos(a)*.5,Math.sin(a)*.5,0],[Math.cos(b)*.5,Math.sin(b)*.5,0],.055,'#2b2f38',0,8);if(i%3===0)m.tube([0,0,0],[Math.cos(a)*.48,Math.sin(a)*.48,0],.012,'#cfd6e0',0,5)}ell(m,[0,0,0],[.07,.07,.09],'#8b94a5')},.4),
+ fr=mesh(m=>{const c='#12a874';m.mat(.3,.2);m.tube([-.75,.55,0],[0,.5,0],.045,c).tube([-.75,.55,0],[-.25,1.12,0],.04,c).tube([0,.5,0],[-.28,1.25,0],.05,c).tube([-.2,1.05,0],[.55,1.15,0],.05,c).tube([0,.5,0],[.55,1.1,0],.05,c).tube([.75,.55,0],[.5,1.4,0],.05,c).tube([.5,1.4,-.28],[.5,1.4,.28],.04,'#2b2f38');ell(m,[-.3,1.3,0],[.24,.07,.13],'#2b2f38');m.mat(.65);const sk='#f4c7a1';side(m,[[-.42,1.32],[-.08,1.32],[.2,1.95],[-.12,2.02]],.46,shirt,.09,0,.1);for(const z of[-.24,.24])limb(m,[.08,1.88,z],[.48,1.44,z],.07,shirt);ell(m,[.22,2.35,0],[.32,.33,.31],sk);ell(m,[.14,2.45,0],[.35,.3,.34],cap);ell(m,[.48,2.45,0],[.18,.04,.19],cap);for(const z of[-.11,.11])ell(m,[.525,2.33,z],[.025,.045,.03],'#22262f',null,8)});
+ const lg=mesh(m=>{limb(m,[0,0,0],[.38,-.3,0],.115,'#2c4a8f');limb(m,[.38,-.3,0],[.26,-.75,0],.08,'#f4c7a1');ell(m,[.33,-.8,0],[.17,.07,.09],'#ffffff')});
+ return{parts:[{m:fr},{m:w,p:[-.75,.55,0],k:'wheel',r:.55},{m:w,p:[.75,.55,0],k:'wheel',r:.55},swing(lg,[-.25,1.32,.14],0,.28),swing(lg,[-.25,1.32,-.14],PI,.28)],h:2.8,len:2.6}}
+function car(col){const w=wheel(.34,.24);return{parts:[{m:mesh(m=>{side(m,[[-1.5,.32],[1.5,.32],[1.56,.72],[1.35,.92],[-1.45,.98],[-1.56,.8]],1.3,col,.12,0,.12);side(m,[[-1.15,.9],[.8,.9],[.3,1.5],[-.9,1.5]],1.1,col,.16,0,.12);m.mat(.12,.1);side(m,[[-1.0,.98],[-.22,.98],[-.22,1.4],[-.84,1.4]],1.13,'#263a55',.06,0,.02);side(m,[[-.1,.98],[.62,.98],[.26,1.4],[-.1,1.4]],1.13,'#263a55',.06,0,.02);for(const z of[-.45,.45]){ell(m,[1.5,.7,z],[.09,.1,.15],'#fff6c8');ell(m,[-1.53,.78,z],[.05,.09,.14],'#d22')}},.25,.05)},...[[-.95,.55],[.95,.55],[-.95,-.55],[.95,-.55]].map(([x,z])=>({m:w,p:[x,.34,z],k:'wheel',r:.34}))],h:1.7,len:3.1}}
+function bus(){const w=wheel(.38,.26);return{parts:[{m:mesh(m=>{side(m,boxp(-2,2,.35,2.05),1.4,'#f5f1e6',.14,0,.1);side(m,boxp(-2.01,2.01,.42,.95),1.42,'#1e9e6a',.08,0,.03);m.mat(.12,.1);for(let i=0;i<5;i++)side(m,boxp(-1.8+i*.7,-1.22+i*.7,1.2,1.8),1.43,'#263a55',.06,0,.02);side(m,boxp(1.75,2.03,1.05,1.85),1.2,'#263a55',.06,0,.02);for(const z of[-.5,.5])ell(m,[2,.68,z],[.05,.1,.14],'#fff6c8')},.35)},...[[-1.25,.6],[1.25,.6],[-1.25,-.6],[1.25,-.6]].map(([x,z])=>({m:w,p:[x,.38,z],k:'wheel',r:.38}))],h:2.2,len:4}}
+/* 長さLの電車(先頭がx=0) */
+const trainMesh=(L,col='#f59b1c')=>mesh(m=>{const n=Math.max(1,Math.round(L/3)),l=L/n;for(let i=0;i<n;i++){const x1=-i*l,x0=x1-l+.12;m.mat(.32,.05);side(m,boxp(x0,x1,.45,1.95),1.3,col,.14,0,.1);side(m,boxp(x0-.005,x1+.005,.72,.92),1.32,'#ffffff',.05,0,.02);m.mat(.12,.1);const k=Math.max(2,Math.round(l/.75)),g=(x1-x0-.3)/k;for(let j=0;j<k;j++)side(m,boxp(x0+.2+j*g,x0+.08+(j+1)*g,1.12,1.65),1.33,'#263a55',.05,0,.02);if(i===0)side(m,boxp(-.2,.02,1.05,1.7),1.05,'#263a55',.06,0,.02);m.mat(.6);side(m,boxp(x0+.2,x1-.2,.2,.5),1,'#3b4252',.05);for(const wx of[x0+.5,x1-.5])for(const z of[-.45,.45])ell(m,[wx,.24,z],[.22,.22,.07],'#20242e');if(i<n-1)m.at().tube([x0-.14,.6,0],[x0+.02,.6,0],.08,'#3b4252')}for(const z of[-.4,.4])ell(m,[0,.65,z],[.05,.09,.11],'#fff6c8')});
+const train=(col)=>()=>({parts:[{m:trainMesh(5.2,col),p:[2.6,0,0]}],h:2.05,len:5.2});
+const shin=()=>({parts:[{m:mesh(m=>{m.mat(.18,.1);side(m,boxp(-2.9,.9,.3,1.75),1.25,'#f8fafc',.2,0,.16);ell(m,[.75,.88,0],[2.2,.72,.62],'#f8fafc',null,24);m.mat(.25);side(m,boxp(-2.9,1.3,.72,.86),1.29,'#1b4fc4',.05,0,.02);m.mat(.1,.1);ell(m,[1.25,1.28,0],[.62,.26,.42],'#1d2a40');for(let i=0;i<7;i++)side(m,boxp(-2.65+i*.48,-2.35+i*.48,1.05,1.35),1.28,'#263a55',.05,0,.02);m.mat(.6);side(m,boxp(-2.7,1.6,.12,.36),1,'#3b4252',.06)})}],h:1.85,len:5.9});
+const plane=()=>({parts:[{m:mesh(m=>{m.mat(.2,.1);ell(m,[0,1.6,0],[2.7,.42,.42],'#f8fafc',null,24);const fl=(ps,y,h,c)=>{m.at(tr(0,y,0)).loft(roundRing(ps,.05,3),bev(h,.03),c).at()};fl([[.7,.2],[.1,.2],[-.9,2.4],[-.5,2.4]],1.45,.1,'#dfe6ee');fl([[.7,-.2],[-.5,-2.4],[-.9,-2.4],[.1,-.2]],1.45,.1,'#dfe6ee');fl([[-1.9,.1],[-2.3,.1],[-2.65,.95],[-2.4,.95]],1.7,.07,'#dfe6ee');fl([[-1.9,-.1],[-2.4,-.95],[-2.65,-.95],[-2.3,-.1]],1.7,.07,'#dfe6ee');side(m,[[-2.5,1.8],[-1.7,1.9],[-2.35,2.75],[-2.7,2.75]],.09,'#1b4fc4',.05,0,.03);for(const z of[-1,1])ell(m,[.12,1.28,z],[.4,.17,.17],'#1b4fc4');m.mat(.1,.1);ell(m,[2.2,1.74,0],[.3,.13,.24],'#1d2a40');for(let i=0;i<9;i++)for(const z of[-.415,.415])ell(m,[-1.4+i*.36,1.68,z],[.07,.08,.02],'#263a55',null,8)})}],h:2.9,len:5.4});
+const MD={
+ kidA:{nm:'赤ぼうしさん',mk:kid('#e5482d','#2c4a8f','#3a2618','#e5482d'),z:1.05,ph:2.6},
+ kidB:{nm:'青ぼうしさん',mk:kid('#1f6fe0','#39424f','#3a2618','#1f6fe0'),z:1.05,ph:2.6},
+ bike:{nm:'自転車',mk:()=>bike('#ffb21e','#1f6fe0'),z:1,ph:2.2},
+ car:{nm:'自動車',mk:()=>car('#e5482d'),z:1.05},carB:{nm:'青い自動車',mk:()=>car('#1f6fe0'),z:1.05},
+ bus:{nm:'バス',mk:bus,z:1},
+ train:{nm:'電車',mk:train('#f59b1c'),z:.8},shin:{nm:'新幹線',mk:shin,z:.85},plane:{nm:'飛行機',mk:plane,z:.85},
+ cheetah:{nm:'チーター',z:1.05,ph:2,mk:()=>beast({col:'#f0b23c',lh:.95,lr:.12,w:.18,fx:.75,rx:-.75,h:1.9,len:3.2,amp:.95,body:m=>{ell(m,[0,1.12,0],[1.1,.33,.29],'#f0b23c');ell(m,[.7,1.15,0],[.42,.38,.29],'#f0b23c');limb(m,[.95,1.25,0],[1.25,1.5,0],.17,'#f0b23c');ell(m,[1.42,1.6,0],[.27,.22,.21],'#f0b23c');ell(m,[1.64,1.53,0],[.14,.11,.12],'#fff3d6');ell(m,[1.77,1.56,0],[.04,.04,.05],'#2a1b10',null,8);for(const z of[-.13,.13]){ell(m,[1.33,1.81,z],[.08,.09,.05],'#c98a20',null,8);ell(m,[1.6,1.65,z],[.03,.04,.035],'#20160d',null,8)}spots(m,46,1.1,.33,.29,0,1.12,.055,'#3a2412');limb(m,[-1,1.2,0],[-1.45,1.05,0],.06,'#f0b23c');limb(m,[-1.45,1.05,0],[-1.85,1.3,0],.06,'#f0b23c');ell(m,[-1.9,1.34,0],[.1,.08,.07],'#3a2412')}})},
+ giraffe:{nm:'キリン',z:.8,ph:1.6,mk:()=>beast({col:'#f3cf7a',lh:1.6,lr:.12,w:.2,fx:.6,rx:-.6,h:4.4,len:2.6,amp:.5,hoof:'#5b3a1e',body:m=>{ell(m,[0,1.85,0],[.95,.45,.36],'#f3cf7a',rz(.14));limb(m,[.65,2.05,0],[1.25,3.7,0],.24,'#f3cf7a',.15);ell(m,[1.48,3.92,0],[.36,.18,.16],'#f3cf7a',rz(-.3));for(const z of[-.08,.08]){m.at().tube([1.28,4,z],[1.24,4.28,z],.03,'#a86b2d');ell(m,[1.24,4.3,z],[.05,.05,.05],'#5b3a1e',null,8);ell(m,[1.2,3.98,z*2.4],[.12,.05,.06],'#e2b45c',null,8);ell(m,[1.52,3.99,z*1.85],[.035,.045,.03],'#20160d',null,8)}spots(m,40,.95,.45,.36,0,1.88,.12,'#b4692a');for(let i=0;i<9;i++){const t=(i+.5)/9;for(const z of[-1,1])ell(m,[.65+.6*t,2.05+1.65*t,z*(.22-.08*t)],[.085,.11,.035],'#b4692a',null,7)}limb(m,[-.9,1.85,0],[-1.12,1.2,0],.035,'#f3cf7a');ell(m,[-1.13,1.12,0],[.06,.14,.06],'#5b3a1e')}})},
+ ostrich:{nm:'ダチョウ',z:1,ph:2,mk:()=>{const leg=mesh(m=>{limb(m,[0,0,0],[-.12,-.5,0],.1,'#e8b7a0',.06);limb(m,[-.12,-.5,0],[.05,-1.12,0],.055,'#e8b7a0');ell(m,[.14,-1.15,0],[.17,.05,.07],'#c98d74',null,8)});return{parts:[{m:mesh(m=>{ell(m,[0,1.55,0],[.72,.46,.42],'#2b2d36',rz(.12));for(const z of[-.36,.36])ell(m,[-.12,1.6,z],[.5,.3,.12],'#1c1e25');for(let i=0;i<5;i++)ell(m,[-.75-.05*i,1.65+.09*(i%3),(i-2)*.12],[.26,.16,.13],'#ffffff');limb(m,[.55,1.75,0],[.82,2.2,0],.1,'#e8b7a0');limb(m,[.82,2.2,0],[.86,2.75,0],.075,'#e8b7a0');ell(m,[.93,2.86,0],[.18,.13,.12],'#d9a48c');ell(m,[1.13,2.83,0],[.14,.045,.07],'#e79a3c');for(const z of[-.1,.1])ell(m,[.98,2.91,z],[.035,.04,.03],'#15161a',null,8)},.75)},swing(leg,[0,1.2,.15],0,.75),swing(leg,[0,1.2,-.15],PI,.75)],h:3.05,len:2.2}}},
+ elephant:{nm:'ゾウ',z:.9,ph:1.7,mk:()=>beast({col:'#8d97a8',lh:1.05,lr:.24,w:.36,fx:.65,rx:-.7,h:2.6,len:3.2,amp:.4,hoof:'#6d7686',body:m=>{ell(m,[-.05,1.55,0],[1.15,.75,.66],'#8d97a8');ell(m,[1.15,1.85,0],[.52,.52,.46],'#8d97a8');for(const z of[-1,1]){ell(m,[.92,1.85,z*.52],[.4,.52,.08],'#a2acbb',ry(z*.45));ell(m,[1.5,1.98,z*.33],[.04,.055,.04],'#15161a',null,8);limb(m,[1.48,1.55,z*.22],[1.85,1.4,z*.24],.055,'#fff8e8',.03)}limb(m,[1.55,1.7,0],[1.78,1.15,0],.17,'#8d97a8',.13);limb(m,[1.78,1.15,0],[1.85,.6,0],.13,'#8d97a8',.1);limb(m,[1.85,.6,0],[2.05,.45,0],.1,'#8d97a8',.08);limb(m,[-1.15,1.7,0],[-1.32,1.05,0],.04,'#7c8696')}})},
+};
+for(const k in MD){const d=MD[k];Object.assign(d,d.mk());d.k=k}
+const actor=(k,x,z,o={})=>{const d=MD[k],s=d.z*(o.s||1),B=chain(tr(x,o.y||0,z),o.dir<0?ry(PI):I4(),sc(s)),run=o.run||0,mv=o.mv?1:0;
+ const bob=d.ph?Math.abs(Math.sin(run*d.ph/s))*.06*mv:0;return d.parts.map(p=>{let M=bob?mul(B,tr(0,bob,0)):B;if(p.p)M=mul(M,tr(...p.p));if(p.k==='swing')M=mul(M,rz(Math.sin(run*(d.ph||2)/s+p.ph)*p.amp*(mv||.18)));if(p.k==='wheel')M=mul(M,rz(-run/(p.r*s)));return{m:p.m,M,alpha:1}})};
+
+/* ---------- 背景 ---------- */
+const cloud=(m,x,y,z,s)=>{for(const[a,b,r]of[[0,0,1],[1.1,-.1,.75],[-1.1,-.15,.7],[.5,.45,.7],[-.45,.35,.6]])ell(m,[x+a*s*1.3,y+b*s,z],[r*s*1.25,r*s*.75,r*s*.7],'#ffffff',null,12)};
+const tree=(m,x,z,s,t)=>{m.at().tube([x,0,z],[x,1.1*s,z],.13*s,'#8a5a34',0,8);if(t)for(let i=0;i<3;i++)m.at(tr(x,(.7+i*.65)*s,z)).loft(CIR(14),[[(.95-i*.2)*s,0],[.02,1.05*s]],['#2f8f56','#38a063','#45b272'][i]).at();else{ell(m,[x,1.75*s,z],[.85*s,.8*s,.85*s],'#4bb56b',null,12);ell(m,[x+.45*s,1.45*s,z+.2*s],[.55*s,.5*s,.5*s],'#3fa65f',null,10)}};
+const decor=mesh(m=>{m.mat(.95);for(const[x,z,w,h,c]of[[-34,-46,20,8,'#86cf8f'],[-8,-52,24,10,'#79c487'],[22,-48,20,7,'#8dd396'],[44,-55,22,11,'#7cc68a'],[-58,-56,22,10,'#7fc98c']])ell(m,[x,-1,z],[w,h,9],c,null,24);for(let i=0;i<26;i++){const x=-44+i*3.5+((i*7)%5)*.4,z=-11-((i*13)%9);tree(m,x,z,1.1+((i*5)%4)*.22,i%3===0)}m.mat(.9);cloud(m,-22,17,-44,2.2);cloud(m,4,20,-50,2.6);cloud(m,27,16,-42,1.9);cloud(m,46,21,-52,2.3);cloud(m,-46,21,-50,2.2)});
+const GR=[.60,.84,.50], SKY=[[.86,.95,1],[.36,.70,.94]];
+function house(m,x,z,wall,roof){m.at(tr(x,0,z));m.mat(.8);side(m,[[-1,0],[1,0],[1,1.5],[0,2.4],[-1,1.5]],1.8,wall,.03,0,.03);m.mat(.6);for(const s of[-1,1])m.at(tr(x,2.47,z),rz(-s*.733),tr(s*.75,0,0)).loft(roundRing([[-.82,-1.05],[-.82,1.05],[.82,1.05],[.82,-1.05]],.05),bev(.14,.04),roof);m.at(tr(x,0,z));side(m,boxp(-.25,.25,0,.95),.06,'#7a4a24',.03,.92,.02);m.at()}
+function school(m,x,z){m.at(tr(x,0,z));m.mat(.8);side(m,boxp(-1.5,1.5,0,2.1),1.5,'#fff3dd',.03,0,.03);side(m,boxp(-.45,.45,0,3),1.6,'#ffe3b3',.03,0,.03);m.mat(.25,.1);for(const a of[-1.15,-.72,.72,1.15])for(const y of[.75,1.5])side(m,boxp(a-.16,a+.16,y-.2,y+.2),.05,'#5fb4e6',.03,.76,.01);m.mat(.6);side(m,boxp(-.24,.24,0,.8),.05,'#7a4a24',.03,.82,.01);m.at(tr(x,2.5,z+.8),rx(PI/2)).loft(CIR(24),[[.27,0],[.27,.05]],'#ffffff').at();m.at().tube([x,2.5,z+.87],[x,2.68,z+.87],.025,'#17233f').tube([x,2.5,z+.87],[x+.12,2.5,z+.87],.025,'#17233f')}
+
+/* ---------- 場面 ---------- */
+const road=new Mesh(),fx=new Mesh(),extra=new Mesh(),trn=new Mesh(),cover=new Mesh();
+const W0=26,X0=-W0/2;
+const nice=D=>{for(const s of[1,2,5,10,20,50,100,200,500,1000])if(D/s<=8)return s;return 2000};
+const strip=(x0,x1,z0,z1,y,c,m=road)=>m.poly([[x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0]],[0,1,0],c);
+const LINE='#ffffff';
+function flag(m,x,z,c){m.mat(.5).tube([x,0,z],[x,1.5,z],.045,'#dfe5ee',0,6);side(m.at(tr(x,0,z)),[[0,1],[0,1.5],[-.62,1.25]],.05,c,.02,0,.01);m.at()}
+/* A,B:{k,d,t} 道のりdを時間tで走る */
+function scRace(A,B,o={}){
+ const D=Math.max(A.d,B.d),T=Math.max(A.t,B.t),s=W0/D,run=[A,B].map((r,i)=>({...r,v:r.d/r.t,z:i?1.55:-1.55,c:i?'#1f6fe0':'#e5482d',cls:i?'b':'a'})),st=nice(D),big=1.25;
+ return{T,unit:'秒',dur:clamp(T*.75,5,9),free:o.free,flat(){road.clear().mat(.9);strip(X0-2.6,-X0+2.6,-3.2,3.2,.01,'#d9694a');for(const z of[-3.1,0,3.1])strip(X0-2.6,-X0+2.6,z-.05,z+.05,.02,LINE);for(let k=0;k<=D+1e-6;k+=st)strip(X0+k*s-.04,X0+k*s+.04,-3.1,3.1,.02,'#ffd9cd');strip(X0-.09,X0+.09,-3.1,3.1,.03,LINE);for(const r of run)flag(road,X0+r.d*s,r.z-1.15,r.c)},
+  at(t,mv){const it=[],lb=[];fx.clear().mat(.5);for(let k=0;k<=D+1e-6;k+=st)lb.push({p:[X0+k*s,0,4.1],t:`${num(k)}m`,c:'m'});
+   for(const r of run){const u=Math.min(t,r.t),x=X0+u*r.v*s;it.push(...actor(r.k,x-MD[r.k].len*MD[r.k].z*big*.0,r.z,{run:u*r.v*s,mv:mv&&t<r.t,s:big}));for(let q=1;q<=Math.floor(u+1e-6);q++){const fxx=X0+q*r.v*s;fx.at(tr(fxx,.03,r.z)).loft(CIR(20),[[.26,0],[.26,.05]],r.c).loft(CIR(20),[[.13,.05],[.13,.07]],'#ffffff').at()}
+    if(u>=1)strip(X0,X0+r.v*s,r.z+.75,r.z+1,.04,r.c,fx);
+    lb.push({p:[x,MD[r.k].h*MD[r.k].z*big+.5,r.z],t:r.nm||MD[r.k].nm,c:r.cls});if(u>=1&&t>=T-1e-6)lb.push({p:[X0+r.v*s/2,.1,r.z+1.15],t:`1秒 ${about(r.v)}m`,c:r.cls})}
+   return{it,lb,foc:[X0+Math.min(t,run[0].t)*run[0].v*s,X0+Math.min(t,run[1].t)*run[1].v*s]}}}}
+/* 1つの乗り物。1単位時間ごとに旗 */
+function scLine(k,v,h,o={}){const D=v*h,s=W0/D,u=o.u||'時間',du=o.du||'km',rail=k==='train'||k==='shin',air=k==='plane';
+ return{T:h,unit:u,dur:clamp(h*1.7,4.5,8.5),flat(){road.clear().mat(.9);if(rail){strip(X0-7,-X0+7,-1.5,1.5,.01,'#b9ad9c');for(let x=X0-7;x<-X0+7;x+=.62)side(road,boxp(x,x+.24,0,.08),2,'#7b5b43',.02,0,.01);road.mat(.3,.6);for(const z of[-.45,.45])side(road,boxp(X0-7,-X0+7,.06,.17),.09,'#c3cad6',.02,z,.01)}else{strip(X0-7,-X0+7,-1.7,1.7,.01,'#5b6474');for(const z of[-1.55,1.55])strip(X0-7,-X0+7,z-.05,z+.05,.02,LINE);for(let x=X0-7;x<-X0+7;x+=1.6)strip(x,x+.8,1-.05,1+.05,.02,LINE)}for(let q=0;q<=Math.floor(h+1e-6);q++)flag(road,X0+q*v*s,-2.4,q===1?'#d6006c':'#f59b1c');if(h%1)flag(road,X0+D*s,-2.4,'#17233f')},
+  at(t,mv){const x=X0+t*v*s,lb=[],P=cur(),op=!P||P.ok||P.free;fx.clear().mat(.5);strip(X0,Math.min(x,X0+v*s),2.05,2.45,.04,'#d6006c',fx);if(x>X0+v*s)strip(X0+v*s,x,2.05,2.45,.04,'#f59b1c',fx);
+   for(let q=0;q<=Math.floor(h+1e-6);q++)lb.push({p:[X0+q*v*s,2,-2.4],t:q?`${q}${u}`:'スタート',c:q===1?'g':''});if(h%1)lb.push({p:[X0+D*s,2,-2.4],t:'ゴール'});
+   if(t>=1)lb.push({p:[X0+v*s/2,0,3],t:op||o.unk!=='v'?`1${u}で${num(v)}${du}`:`1${u}で□${du}`,c:'g'});if(t>=h-1e-6&&h>1)lb.push({p:[-X0-1.2,0,op?4:4],t:op||o.unk!=='d'?`全部で${num(D)}${du}`:`全部で□${du}`,c:'g'});
+   return{it:actor(k,x,0,{run:t*v*s,mv,s:rail||air?1:1.25,y:rail?.12:air?1.1:0}),lb,foc:[x,x],lead:1}}}}
+function scTunnel(tl,tu,v){const D=tu+2*tl,s=W0/D,Lw=tl*s,a=X0+Lw,b=a+tu*s,T=(tl+tu)/v;
+ return{T,unit:'秒',dur:clamp(T*.6,6,9),hide:true,flat(){road.clear().mat(.9);const e=9;strip(X0-e,-X0+e,-1.5,1.5,.01,'#b9ad9c');for(let x=X0-e;x<-X0+e;x+=.62)side(road,boxp(x,x+.24,0,.08),2,'#7b5b43',.02,0,.01);road.mat(.3,.6);for(const z of[-.45,.45])side(road,boxp(X0-e,-X0+e,.06,.17),.09,'#c3cad6',.02,z,.01);road.mat(.95);const c=(a+b)/2,w=(b-a)/2;ell(road,[c,-.4,-4.4],[w*1.12,5,3],'#6fbf7b',null,24);ell(road,[c-w*.35,-.4,-4],[w*.7,3.9,2.4],'#7fcb89',null,20);
+   const ring=(x,wd)=>{road.mat(.7);const n=18;for(let i=0;i<n;i++){const p=i/n*PI,q=(i+1)/n*PI,f=(g,r)=>[Math.cos(g)*r*.82,Math.sin(g)*r];const P=(g,r,xx)=>[xx,f(g,r)[1],f(g,r)[0]];const o1=2.75,i1=2.3;for(const[xx,nx]of[[x-wd,-1],[x+wd,1]])road.quad(P(p,i1,xx),P(p,o1,xx),P(q,o1,xx),P(q,i1,xx),[nx,0,0],[nx,0,0],'#a9b0bd');const n1=[0,Math.sin(p),Math.cos(p)],n2=[0,Math.sin(q),Math.cos(q)];road.tri(P(p,o1,x-wd),P(p,o1,x+wd),P(q,o1,x+wd),n1,n1,n2,rgb('#c3c9d4'));road.tri(P(p,o1,x-wd),P(q,o1,x+wd),P(q,o1,x-wd),n1,n2,n2,rgb('#c3c9d4'))}};ring(a+.1,.18);ring(b-.1,.18);
+   cover.clear().mat(.7);const n=18;for(let i=0;i<n;i++){const p=i/n*PI,q=(i+1)/n*PI,P=(g,x)=>[x,Math.sin(g)*2.5,Math.cos(g)*2.05];const n1=[0,Math.sin(p),Math.cos(p)],n2=[0,Math.sin(q),Math.cos(q)],k=rgb('#4f9d63');cover.tri(P(p,a),P(p,b),P(q,b),n1,n1,n2,k);cover.tri(P(p,a),P(q,b),P(q,a),n1,n2,n2,k)}cover.up();
+   trn.d=trn.d;const t=trainMesh(Lw);trn.d=t.d;trn.k=t.k;trn.up();gl.deleteBuffer(t.vb);gl.deleteVertexArray(t.vao);extra.clear()},
+  at(t,mv){const x=a+t*v*s,lb=[],P=cur(),op=!P||P.ok||P.free;fx.clear().mat(.5);strip(a,Math.min(x,b),2.6,3,.04,'#1f6fe0',fx);if(x>b)strip(b,x,2.6,3,.04,'#d6006c',fx);
+   lb.push({p:[(a+b)/2,5.2,-3],t:`トンネル ${tu}m`,c:'g'});lb.push({p:[x-Lw/2,2.7,.7],t:`電車 ${tl}m`});if(t>0){fx.mat(.4);ell(fx,[x,.35,2.8],[.17,.17,.17],'#17233f',null,10)}
+   if(t<=0)lb.push({p:[a,.1,3.9],t:'先頭が入る',c:'b'});else if(t>=T-1e-6){lb.push({p:[(a+b)/2,.1,3.9],t:op?`トンネル ${tu}m`:'トンネルの長さ',c:'b'},{p:[(b+x)/2,.1,op?3.9:4.6],t:op?`電車 ${tl}m`:'電車の長さ',c:'a'})}else lb.push({p:[x,.1,3.9],t:x<b?'先頭が進んだ道のり':'まだ電車が残っているよ',c:x<b?'b':'a'});
+   return{it:[{m:trn,M:tr(x,.12,0),alpha:1},{m:cover,alpha:.42,noShadow:true}],lb,foc:[x,x-Lw]}}}}
+/* 出会い / 追いかけ */
+function scMeet(q){const D=q.kind==='meet'?q.D:q.vb*q.n,s=W0/D,T=q.n;
+ return{T,unit:'分',dur:clamp(T*1.1,6,10),hide:true,flat(){road.clear().mat(.9);strip(X0-4,-X0+4,-1.9,1.9,.01,'#d8c7a6');const st=nice(D);for(let k=0;k<=D+1e-6;k+=st)strip(X0+k*s-.03,X0+k*s+.03,-1.8,1.8,.02,'#f4ead3');house(road,X0-1.2,-3.4,'#fff1d8','#e5482d');if(q.kind==='meet')school(road,-X0+.8,-3.4)},
+  at(t,mv){const lb=[],it=[],m=q.kind==='meet',xa=m?-X0-q.va*t*s:X0+(q.lead+q.va*t)*s,xb=X0+q.vb*t*s,z=.75,bk=q.kb;fx.clear().mat(.5);
+   if(m){strip(xa,-X0,2.2,2.6,.04,'#e5482d',fx);strip(X0,xb,2.2,2.6,.04,'#1f6fe0',fx)}else{strip(X0,xa,2.2,2.55,.04,'#e5482d',fx);strip(X0,xb,2.65,3,.04,'#1f6fe0',fx);if(xa-xb>.2)strip(xb,xa,3.1,3.35,.04,'#ffce3a',fx)}
+   it.push(...actor('kidA',xa,-z,{dir:m?-1:1,run:q.va*t*s,mv,s:1.15}),...actor(bk,xb,z,{run:q.vb*t*s,mv,s:1.15}));const hb=MD[bk].h*1.15+.45;
+   lb.push({p:[xa,3.25+(Math.abs(xa-xb)<4.5?.95:0),-z],t:`${q.na} 分速${q.va}m`,c:'a'},{p:[xb,hb,z],t:`${q.nb} 分速${q.vb}m`,c:'b'},{p:[X0-1.2,3,-3.4],t:'家'});if(m)lb.push({p:[-X0+.8,3.6,-3.4],t:'学校'});
+   const gap=m?q.D-(q.va+q.vb)*t:q.lead-(q.vb-q.va)*t;if(gap>.5)lb.push({p:[(xa+xb)/2,0,4.1],t:`2人の間 ${num(Math.round(gap))}m`,c:'g'});else lb.push({p:[(xa+xb)/2,0,4.1],t:m?'出会った！':'追いついた！',c:'g'});
+   return{it,lb,foc:[xa,xb]}}}}
+
+/* ---------- 問題 ---------- */
+const P0=o=>({hint:0,ok:false,val:[],msg:null,...o});
+const nmA=r=>r.nm||MD[r.k].nm;
+const cmpCase=n=>{
+ const an=[['cheetah',30],['ostrich',20],['giraffe',15],['elephant',10]];let A,B,why;
+ if(n==='d'){const d=any([40,50,60,80]);const[t1,t2]=shuf([8,10,d===40?16:12]).slice(0,2);A={k:'kidA',d,t:t1};B={k:'kidB',d,t:t2};why='走った道のりが同じなら、<b>時間が短いほうが速い</b>ね。'}
+ else if(n==='t'){const[p,q]=shuf(an).slice(0,2),t=any([5,8,10]);A={k:p[0],d:p[1]*t,t};B={k:q[0],d:q[1]*t,t};why='走った時間が同じなら、<b>道のりが長いほうが速い</b>ね。'}
+ else{let p,q,t1,t2,g=0;do{[p,q]=shuf(an).slice(0,2);[t1,t2]=shuf([4,5,6,8,10,12]).slice(0,2);g++}while(g<200&&((p[1]-q[1])*(p[1]*t1-q[1]*t2)>=0||p[1]*t1===q[1]*t2));A={k:p[0],d:p[1]*t1,t:t1};B={k:q[0],d:q[1]*t2,t:t2};why='道のりも時間もちがうときは、<b>1秒間あたりに進む道のり</b>でくらべよう。'}
+ return P0({n,A,B,why,sc:scRace(A,B),hints:n==='x'?['道のりも時間もちがうから、このままではくらべられないね。どちらかをそろえるには？','1秒間あたりに、何m走ったかを求めよう。道のり÷時間だね。',`${nmA(A)}：<b>${A.d}÷${A.t}＝□</b><br>${nmA(B)}：<b>${B.d}÷${B.t}＝□</b>`]:null})};
+const cmpFree=()=>{const f=st.free;return P0({n:'free',free:true,A:f.A,B:f.B,sc:scRace(f.A,f.B)})};
+const VEH=[['bike',[12,14,16,18]],['car',[40,50,60,70,80]],['bus',[30,40,50]],['train',[60,70,80,90]],['shin',[200,220,240,260]]];
+const hm=h=>h%1?`${Math.floor(h)?Math.floor(h)+'時間':''}30分`:`${h}時間`;
+const calcP=(unk,vv,hh,kk)=>{const e=any(VEH),k=kk||e[0],v=vv||any(e[1]),h=hh||any([2,3,4,5,1.5,2.5,3.5]),d=v*h,nm=MD[k].nm,half=h%1?`<br>${hm(h)}は、${h}時間と考えよう。`:'';
+ const o={v:{q:`${nm}が、<b>${num(d)}km</b>の道のりを<b>${hm(h)}</b>で走りました。時速は何kmですか。`,f:[{l:'時速',u:'km',a:v}],hints:['速さは、<b>1時間あたり</b>に進む道のりだよ。数直線の「1時間」の上の数を求めよう。',`速さ＝道のり÷時間${half}`,`<b>${num(d)}÷${h}＝□</b>`],good:`${num(d)}÷${h}＝${v}　時速${v}km`,alts:[d,num(d*h)*1,v+10,v/2]},
+  d:{q:`時速<b>${v}km</b>で走る${nm}があります。<b>${hm(h)}</b>では何km進みますか。`,f:[{l:'道のり',u:'km',a:d}],hints:['時速'+v+'kmは、1時間に'+v+'km進む速さだよ。スタートして旗を見てみよう。',`道のり＝速さ×時間${half}`,`<b>${v}×${h}＝□</b>`],good:`${v}×${h}＝${num(d)}　${num(d)}km`,alts:[v*Math.ceil(h+.5),v+h,num(v/h)*1,v*Math.max(1,Math.floor(h)-(h%1?0:1))]},
+  t:{q:`時速<b>${v}km</b>で走る${nm}があります。<b>${num(d)}km</b>進むのに何時間かかりますか。`,f:[{l:'時間',u:'時間',a:h}],hints:[`1時間に${v}km進むよ。${num(d)}kmの中に、${v}kmはいくつ分あるかな。`,'時間＝道のり÷速さ',`<b>${num(d)}÷${v}＝□</b>`],good:`${num(d)}÷${v}＝${h}　${h}時間${h%1?`（${hm(h)}）`:''}`,alts:[h+1,h*2,h+.5,Math.abs(h-1)||6]}}[unk];
+ return P0({...o,unk,k,v,h,sc:scLine(k,v,h,{unk}),wrong:x=>unk==='v'&&Math.abs(x-d*h)<.01?'かけ算をしたかな。1時間あたりの道のりだから、時間でわるよ。':unk==='t'&&Math.abs(x-v/d)<.01?'わられる数とわる数が反対かもしれないね。':h%1&&unk==='d'&&Math.abs(x-v*(Math.floor(h)+.3))<.01?'30分は0.3時間ではなく、<b>0.5時間</b>だよ。':'数直線を見て、1時間のところと全体の関係を考えよう。'})};
+const calcFree=()=>{const o=st.cf,k=o.k;return P0({free:true,unk:'free',k,v:o.v,h:o.h,sc:scLine(k,o.v,o.h)})};
+const UV=[['bus',10],['car',15],['carB',20],['train',25],['bike',5],['shin',70],['plane',250],['shin',75]],UA=[['cheetah',30],['ostrich',20],['giraffe',15],['elephant',10],['kidA',5]];
+const unitP=()=>{let a,b;do{a=any(UV);b=any(UA)}while(a[1]===b[1]||a[1]/b[1]>9||b[1]/a[1]>6);const v=a[1],kmh=v*3.6,A={k:a[0],d:v*10,t:10},B={k:b[0],d:b[1]*10,t:10},w=v>b[1]?A:B;
+ return P0({A,B,v,kmh,q:`時速<b>${num(kmh)}km</b>の${MD[a[0]].nm}と、秒速<b>${b[1]}m</b>の${b[0]==='kidA'?'人':MD[b[0]].nm}では、どちらが速いですか。${MD[a[0]].nm}の速さを秒速になおしてくらべましょう。`,f:[{l:'分速',u:'m',a:v*60},{l:'秒速',u:'m',a:v}],hints:[`速さの表し方をそろえよう。まずkmをmになおすと、${num(kmh)}km＝${num(kmh*1000)}m。`,'1時間＝60分だから、時速を60でわると分速。1分＝60秒だから、分速を60でわると秒速だよ。',`分速：<b>${num(kmh*1000)}÷60＝□</b><br>秒速：<b>分速÷60＝□</b>`],good:`${MD[a[0]].nm}は秒速${v}m、${b[0]==='kidA'?'人':MD[b[0]].nm}は秒速${b[1]}m。<b>${w.k==='kidA'?'人':MD[w.k].nm}のほうが速い</b>ね。`,sc:scRace(A,b[0]==='kidA'?{...B,nm:'人'}:B),alts:[v*60,v*2,v+5,kmh],
+  wrong:(x,i)=>Math.abs(x-kmh/60)<.02||Math.abs(x-kmh/3600)<.002?'kmをmになおすのをわすれていないかな。1km＝1000mだよ。':Math.abs(x-kmh*1000*60)<1?'時間が短くなると、進む道のりは短くなるよ。60でわろう。':i?'1分間に進む道のりを60でわると、1秒間に進む道のりになるよ。':'1時間に進む道のり（m）を60でわると、1分間に進む道のりになるよ。'})};
+const tunP=()=>{let v,n,tl;do{v=any([10,15,20,25]);n=rnd(6,15);tl=any([60,80,100,120,150,160,200])}while(v*n-tl<tl*.6);const tu=v*n-tl;
+ return P0({tl,tu,v,n,q:`長さ<b>${tl}m</b>の電車が、秒速<b>${v}m</b>で走っています。長さ<b>${tu}m</b>のトンネルに入りはじめてから、完全に出るまでに何秒かかりますか。`,f:[{l:'時間',u:'秒',a:n}],hints:['「完全に出る」のは、電車のどこが出たときかな。スタートして、いちばん後ろを見てみよう。','電車の先頭が進んだ道のりは、<b>トンネルの長さ＋電車の長さ</b>だよ。',`道のり：${tu}＋${tl}＝${tu+tl}（m）<br><b>${tu+tl}÷${v}＝□</b>`],good:`(${tu}＋${tl})÷${v}＝${n}　${n}秒`,sc:scTunnel(tl,tu,v),alts:[num(tu/v)*1,n+2,num(tl/v)*1,n*2],wrong:x=>Math.abs(x-tu/v)<.06?'それは、電車の<b>先頭</b>が出るまでの時間だね。電車はまだトンネルの中に残っているよ。':'電車の先頭が、全部で何m進むかを考えよう。'})};
+const tunFree=()=>{const o=st.tf;return P0({free:true,...o,sc:scTunnel(o.tl,o.tu,o.v)})};
+const meetP=kind=>{let q;const n=rnd(4,8);if(kind==='meet'){const va=any([50,60,70]),vb=any([60,70,80,90]);q={kind,va,vb,n,D:(va+vb)*n,na:'妹',nb:'姉',kb:'kidB'};return P0({...q,mq:q,q:`家から学校まで<b>${q.D}m</b>あります。妹は学校から家へ分速<b>${va}m</b>、姉は家から学校へ分速<b>${vb}m</b>で、同時に出発しました。2人は何分後に出会いますか。`,f:[{l:'時間',u:'分後',a:n}],hints:['1分たつと、2人は<b>あわせて</b>何m進むかな。下の表を見てみよう。',`1分ごとに、${va}＋${vb}＝${va+vb}（m）ずつ近づくね。あわせて${q.D}m歩くと出会えるよ。`,`<b>${q.D}÷${va+vb}＝□</b>`],good:`${q.D}÷(${va}＋${vb})＝${n}　${n}分後`,sc:scMeet(q),alts:[num(q.D/va)*1,num(q.D/vb)*1,n+1,n+3],wrong:x=>Math.abs(x-q.D/va)<.06||Math.abs(x-q.D/vb)<.06?'1人だけが歩いているときの時間だね。2人とも歩いているよ。':'2人あわせた道のりが、1分ごとにどう変わるか、表で調べよう。'})}
+ let va,vb,del;do{va=any([50,60,70]);vb=any([150,180,200,210,220,240]);del=(vb-va)*n/va}while(del%1||del>30||del<4);const lead=va*del;q={kind,va,vb,n,lead,na:'弟',nb:'兄',kb:'bike'};
+ return P0({...q,mq:q,q:`弟が家を出てから<b>${del}分</b>たったとき、兄が自転車で追いかけました。弟は分速<b>${va}m</b>、兄は分速<b>${vb}m</b>です。兄は何分後に弟に追いつきますか。`,f:[{l:'時間',u:'分後',a:n}],hints:[`兄が出発するとき、弟はどれだけ先にいるかな。${va}×${del}＝${lead}（m）だね。`,`1分ごとに、2人の間は${vb}−${va}＝${vb-va}（m）ずつちぢまるよ。`,`<b>${lead}÷${vb-va}＝□</b>`],good:`${lead}÷(${vb}−${va})＝${n}　${n}分後`,sc:scMeet(q),alts:[num(lead/vb)*1,del,n+2,n+4],wrong:x=>Math.abs(x-lead/vb)<.06?'兄が走っている間に、弟も先へ進んでいるよ。':'2人の間の道のりが、1分ごとにどう変わるか、表で調べよう。'})};
+
+/* ---------- 状態 ---------- */
+let tab='cmp',t=0,playing=false,dirty=true,labels=[],scene=null,cs=null,W=1,H=1,asp=1,chase=false;
+const st={free:{A:{k:'cheetah',d:200,t:8},B:{k:'elephant',d:120,t:12}},cf:{k:'car',v:60,h:3},tf:{tl:100,tu:200,v:20},P:{},quiz:null};
+const cam={yaw:-.12,pit:.36,zoom:1,d:30,t:[0,1,0],gy:-.12,gp:.36,snap:true};
+const cur=()=>tab==='quiz'?st.quiz&&st.quiz.qs[st.quiz.i]:st.P[tab];
+const setSc=s=>{cs=s;t=0;playing=false;if(s){s.flat();road.up()}dirty=true;tick(true)};
+const idle={T:1,unit:'秒',dur:1,none:true,flat(){road.clear().mat(.9);strip(X0-6,-X0+6,-3.2,3.2,.01,'#d9694a');for(const z of[-3.1,0,3.1])strip(X0-6,-X0+6,z-.05,z+.05,.02,LINE)},at(){fx.clear();const it=[],K=['kidA','ostrich','cheetah','giraffe','elephant'];K.forEach((k,i)=>it.push(...actor(k,-9.4+i*4.5,i%2?1.5:-1.5,{run:i*.7,mv:1,s:1.35})));return{it,lb:[],foc:[0,0]}}};
+
+/* ---------- 描く ---------- */
+const lab=$('#lab');let V=null,last=0,quality=1,slowN=0,slowT=0,lastC=0;
+const wrapG=lead=>[];
+function frame(now){
+ requestAnimationFrame(frame);
+ const dt=last?Math.min(now-last,50):16;
+ if(playing){t+=dt/1000/cs.dur*cs.T;if(t>=cs.T){t=cs.T;playing=false;tick(true)}dirty=true;tick()}
+ if(!dirty){last=0;slowN=slowT=0;return}
+ const g=last?now-last:0;last=now;if(g>0&&g<250){slowT+=g;if(++slowN>=24){const a=slowT/slowN;slowN=slowT=0;if(a>26&&quality>.5){quality=Math.max(.5,quality*.75);size()}}}
+ const s=cs.at(t,playing);labels=s.lb;fx.up();
+ const it=[{m:decor,alpha:1,noShadow:true},{m:road,alpha:1},{m:fx,alpha:1,noShadow:true},...s.it];
+ let pts=[[X0-1.6,0,3.4],[-X0+1.6,0,3.4],[X0-1.6,3.4,-2],[-X0+1.6,3.4,-2]];
+ if(chase&&!cs.none){const a=Math.min(...s.foc),b=Math.max(...s.foc),m=(a+b)/2,w=Math.max(5.5,(b-a)/2+3.5);pts=[[m-w,0,3],[m+w,0,3],[m-w,3.6,-2],[m+w,3.6,-2]]}
+ const c=[(pts[0][0]+pts[1][0])/2,1.5,.5];scene={items:it,c,R:Math.max(19,1),gr:GR,big:9};
+ const bh=cs.none?14:$bar+22,pt=W>600?62:52,k=cam.snap||still?1:1-Math.exp(-dt/110),kr=cam.snap?1:1-Math.exp(-dt/45);
+ cam.yaw+=(cam.gy-cam.yaw)*kr;cam.pit+=(cam.gp-cam.pit)*kr;const gd=fitDist(pts,cam.yaw,cam.pit,c,asp,.95,Math.max(.35,(H-bh-pt)/H)*.94)*cam.zoom;cam.d=mix(cam.d,gd,k);cam.t=lerp3(cam.t,c,k);
+ const mv=Math.abs(cam.gy-cam.yaw)+Math.abs(cam.gp-cam.pit)+Math.abs(gd-cam.d)/gd+len(sub(cam.t,c))/gd>.0015;cam.snap=false;
+ V=camOf(cam.yaw,cam.pit,cam.d,cam.t,asp,asp>1.2?-.1:(bh-pt)/H*.55);render(scene,V,0,0,cv.width,cv.height,SKY);
+ while(lab.children.length<labels.length)lab.append(document.createElement('span'));while(lab.children.length>labels.length)lab.lastChild.remove();
+ const used=[];labels.forEach((l,i)=>{const e=lab.children[i],p=proj(l.p),key=l.t+'|'+(l.c||'')+'|'+W;if(e._k!==key){e._k=key;e.textContent=l.t;e.className=l.c||'';e._w=e.offsetWidth/2}const off=p[0]<-20||p[0]>W+20;e.style.visibility=off?'hidden':'';e.style.transform=`translate(${clamp(p[0],e._w+4,Math.max(e._w+4,W-e._w-4))}px,${p[1]}px) translate(-50%,-50%)`});
+ dirty=mv||playing;
+}
+const proj=p=>{const m=V.vp,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15],q=mp(m,p);return[(q[0]/w*.5+.5)*W,(.5-q[1]/w*.5)*H,w]};
+let $bar=64;
+const size=()=>{const r=$('#stage').getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;asp=W/H;$bar=$('#bar').offsetHeight||64;const d=Math.min(devicePixelRatio||1,2)*quality;cv.width=Math.round(W*d);cv.height=Math.round(H*d);cam.snap=true;dirty=true};
+const ro=new ResizeObserver(size);
+const thumb={};
+function thumbs(){const w=240,h=160;cv.width=Math.max(cv.width,w);cv.height=Math.max(cv.height,h);for(const k in MD){const d=MD[k],l=d.len*d.z/2*1.05,hh=d.h*d.z,pts=[[-l,0,.5],[l,0,.5],[-l,hh,-.5],[l,hh,-.5]],c=[0,hh/2,0],q=fitDist(pts,-.45,.2,c,1.5,.9,.9);render({items:actor(k,0,0,{run:.5,mv:1}),c,R:Math.max(l,hh)*1.4,thumb:1},camOf(-.45,.2,q,c,1.5),0,0,w,h,WHT);const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(cv,0,cv.height-h,w,h,0,0,w,h);thumb[k]=o.toDataURL()}}
+
+/* ---------- 時計・数直線・表 ---------- */
+const clockT=()=>{if(cs.unit==='時間'){const m=Math.round(t*60);return`${Math.floor(m/60)}時間${String(m%60).padStart(2,'0')}分`}return`${t.toFixed(1)}${cs.unit}`};
+let tblN=-1;
+function tick(force){
+ if(!cs)return;const P=cur(),hid=cs.hide&&P&&!P.ok&&!P.free;$('#clock').textContent=hid&&t>2.05?`□${cs.unit}`:clockT();$('#clock').hidden=!!cs.none;$('#bar').hidden=!!cs.none;$('#view').hidden=!!cs.none;
+ if(document.activeElement!==$('#seek')||playing||force)$('#seek').value=t/cs.T*1000;
+ $('#play').textContent=playing?'とめる':t>=cs.T?'もう一度':t>0?'つづける':'スタート';
+ const mk=$('#mk');if(mk)mk.setAttribute('transform',`translate(${t/cs.T*NL.w} 0)`);
+ if(P&&P.mq&&$('#mt')){const n=Math.floor(t+1e-6);if(n!==tblN||force){tblN=n;$('#mt').innerHTML=meetTbl(P,n)}}
+}
+const NL={x:26,w:270};
+function numline(P){const v=P.v,h=P.h,x=k=>NL.x+NL.w*k/h,op=P.ok||P.free,D=v*h,f=(u,s)=>op||P.unk!==u?s:'□';const one=h>1;
+ return`<svg viewBox="0 0 340 112" role="img" aria-label="道のりと時間の数直線"><g stroke="#17233f" stroke-width="2"><path d="M${NL.x} 42H${NL.x+NL.w+8}M${NL.x} 76H${NL.x+NL.w+8}"/>${[0,1,h].map(k=>`<path d="M${x(k)} 36V82" ${k===1?'stroke="#d6006c" stroke-width="3"':''}/>`).join('')}</g><text x="${x(0)}" y="26">0</text><text x="${x(1)}" y="26" fill="#d6006c" style="fill:#d6006c">${f('v',num(v))}</text>${one?`<text x="${x(h)}" y="26">${f('d',num(D))}</text>`:''}<text x="322" y="47" style="font-size:12px;font-weight:400">km</text><text x="${x(0)}" y="100">0</text><text x="${x(1)}" y="100" style="fill:#d6006c">1</text>${one?`<text x="${x(h)}" y="100">${f('t',h)}</text>`:''}<text x="322" y="81" style="font-size:12px;font-weight:400">時間</text><g id="mk"><path d="M${NL.x} 34V84" stroke="#1f6fe0" stroke-width="3"/><circle cx="${NL.x}" cy="42" r="6" fill="#1f6fe0"/><circle cx="${NL.x}" cy="76" r="6" fill="#1f6fe0"/></g></svg>`}
+function meetTbl(P,n){const q=P.mq,m=q.kind==='meet',N=q.n,lim=P.ok?n:Math.min(n,2),c=[...Array(P.ok?N+1:3).keys()];const row=(l,f,k)=>`<tr${k?' class="k"':''}><th>${l}</th>${c.map(i=>`<td>${i<=lim?f(i):''}</td>`).join('')}${P.ok?'':`<td>…</td><td>${k?(m?q.D:0):''}</td>`}</tr>`;
+ return`<table><tr><th>時間（分）</th>${c.map(i=>`<td>${i}</td>`).join('')}${P.ok?'':'<td>…</td><td>□</td>'}</tr>${m?row('妹の道のり（m）',i=>q.va*i)+row('姉の道のり（m）',i=>q.vb*i)+row('あわせた道のり（m）',i=>(q.va+q.vb)*i,1):row('弟の道のり（m）',i=>q.lead+q.va*i)+row('兄の道のり（m）',i=>q.vb*i)+row('2人の間（m）',i=>q.lead-(q.vb-q.va)*i,1)}</table>`}
+
+/* ---------- パネル ---------- */
+const panel=$('#panel');
+const btn=(a,l,p,x='')=>`<button class="btn" data-a="${a}"${p===undefined?'':` aria-pressed="${!!p}"`} ${x}>${l}</button>`;
+const fields=P=>`<div class="row">${P.f.map((f,i)=>`<b>${f.l}</b><input type="text" inputmode="decimal" autocomplete="off" id="f${i}" data-f="${i}" aria-label="${f.l}（${f.u}）" class="${P.ok||P.fo&&P.fo[i]?'okk':''}" value="${P.val[i]||''}" ${P.ok?'readonly':''}><b>${f.u}</b>`).join(P.f.length>1?'<span style="flex-basis:100%"></span>':'')}${P.ok?'':btn('chk','たしかめる')}</div>`;
+const msgs=P=>`${P.msg?`<div class="say ${P.ok&&!P.miss?'good':'bad'}">${P.msg}</div>`:''}${!P.ok&&P.hints?P.hints.slice(0,P.hint).map((h,i)=>`<div class="say"><b>ヒント${i+1}</b><br>${h}</div>`).join('')+(P.hint<P.hints.length?`<div class="row" id="hintRow">${btn('hint',P.hint?'次のヒント':'ヒントを見る')}</div>`:''):''}`;
+const next=(l='べつの問題')=>`<button class="btn go" data-a="new">${l}</button>`;
+const slider=(k,l,a,b,s,v,u)=>`<label class="sl">${l}<input type="range" data-s="${k}" min="${a}" max="${b}" step="${s}" value="${v}"><output>${v}${u}</output></label>`;
+function ui(keep){
+ const y=panel.scrollTop,ae=document.activeElement,fa=ae&&panel.contains(ae)?ae.dataset.a||'':'';document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ panel.innerHTML={cmp:uCmp,calc:uCalc,unit:uUnit,tun:uTun,meet:uMeet,quiz:uQuiz}[tab]();panel.scrollTop=keep?y:0;if(fa){const e=[...panel.querySelectorAll('[data-a]')].find(b=>b.dataset.a===fa&&!b.disabled);e&&e.focus({preventScroll:true})}tick(true)}
+const card=(r,c,x='')=>`<div class="card ${c}"><img src="${thumb[r.k]}" alt=""><b class="${c}-t">${nmA(r)}</b><br>${x||`${num(r.d)}mを${r.t}秒`}</div>`;
+function uCmp(){const P=cur(),N={d:'同じ道のり',t:'同じ時間',x:'どちらもちがう',free:'自由に'};let h=`<h2>どちらが速い？</h2><div class="row">${Object.keys(N).map(k=>btn('case:'+k,N[k],P.n===k)).join('')}</div>`;
+ const calc=`<p>1秒間あたりに進む道のり</p><div class="say"><span class="a-t"><b>${nmA(P.A)}</b></span>　${num(P.A.d)}÷${P.A.t}＝<b>${about(P.A.d/P.A.t)}</b>（m）<br><span class="b-t"><b>${nmA(P.B)}</b></span>　${num(P.B.d)}÷${P.B.t}＝<b>${about(P.B.d/P.B.t)}</b>（m）</div>`;
+ if(P.free){const f=(r,c)=>`<div class="card ${c}"><img src="${thumb[r.k]}" alt=""><select data-m="${c}" aria-label="${c==='a'?'赤':'青'}のコースを走るもの">${['cheetah','ostrich','giraffe','elephant','kidA','kidB','bike','car','bus'].map(k=>`<option value="${k}" ${k===r.k?'selected':''}>${MD[k].nm}</option>`).join('')}</select></div>`;return h+`<div class="cards">${f(P.A,'a')}${f(P.B,'b')}</div><b class="a-t">赤のコース</b>${slider('A.d','道のり',20,300,10,P.A.d,'m')}${slider('A.t','時間',2,20,1,P.A.t,'秒')}<b class="b-t">青のコース</b>${slider('B.d','道のり',20,300,10,P.B.d,'m')}${slider('B.t','時間',2,20,1,P.B.t,'秒')}<div id="fr">${calc}</div>`+cmpRef()}
+ h+=`<div class="cards">${card(P.A,'a')}${card(P.B,'b')}</div>`;
+ if(P.ok)h+=msgs(P)+calc+`<p>コースの丸い印は、<b>1秒ごとにいた場所</b>。印の間が広いほうが速いね。</p>`+next();
+ else h+=`<p>先に予想してから、走らせよう。</p><div class="opts">${btn('win:A',nmA(P.A))}${btn('win:B',nmA(P.B))}</div>`+msgs(P);
+ return h+cmpRef()}
+const cmpRef=()=>'<p class="ref">教科書 226〜227ページ。速さの数は、計算しやすくしてあります。</p>';
+function uCalc(){const P=cur(),N={v:'速さ',d:'道のり',t:'時間',free:'自由に'};let h=`<h2>${P.free?'自由に動かそう':N[P.unk]+'を求めよう'}</h2><div class="row">${Object.keys(N).map(k=>btn('unk:'+k,N[k],P.unk===k)).join('')}</div>`;
+ if(P.free)return h+`<div class="row">${['bike','car','train','shin','plane'].map(k=>btn('veh:'+k,MD[k].nm,P.k===k)).join('')}</div>${slider('v','時速',...{bike:[8,30,1],car:[20,100,5],train:[40,130,5],shin:[150,320,10],plane:[600,1000,50]}[P.k],P.v,'km')}${slider('h','時間',1,6,.5,P.h,'時間')}<div id="fr">${freeCalc(P)}</div><p class="ref">教科書 228〜230ページ</p>`;
+ return h+`<p class="q">${P.q}</p>${numline(P)}${fields(P)}${msgs(P)}${P.ok?next():''}<div class="row" style="margin-top:6px">${P.ok?'':btn('new','べつの問題')}</div><p class="ref">教科書 228〜230ページ</p>`}
+const freeCalc=P=>`${numline(P)}<div class="say">道のり＝速さ×時間　${num(P.v)}×${P.h}＝<b>${num(P.v*P.h)}km</b><br>速さ＝道のり÷時間　${num(P.v*P.h)}÷${P.h}＝<b>${num(P.v)}</b><br>時間＝道のり÷速さ　${num(P.v*P.h)}÷${num(P.v)}＝<b>${P.h}</b></div>`;
+function uUnit(){const P=cur();return`<h2>表し方をそろえてくらべよう</h2><p>${R('時速','じそく')}は1時間、${R('分速','ふんそく')}は1分間、${R('秒速','びょうそく')}は1秒間あたりに進む道のりで表した速さだよ。</p><div class="cards">${card(P.A,'a',`時速${num(P.kmh)}km`)}${card(P.B.k==='kidA'?{...P.B,nm:'人'}:P.B,'b',`秒速${P.B.d/10}m`)}</div><p class="q">${P.q}</p>${fields(P)}${msgs(P)}${P.ok?`<table><tr><th>時速</th><th>分速</th><th>秒速</th></tr><tr><td>${num(P.kmh)}km</td><td>${num(P.v*60)}m</td><td>${P.v}m</td></tr><tr><td>${num(P.B.d*.36)}km</td><td>${P.B.d*6}m</td><td>${P.B.d/10}m</td></tr></table><br>${next()}`:`<div class="row">${btn('new','べつの問題')}</div>`}<p class="ref">教科書 228、231ページ</p>`}
+function uTun(){const P=cur();let h=`<h2>トンネルを通りぬける時間</h2><div class="row">${btn('tun:q','問題',!P.free)}${btn('tun:free','自由に',P.free)}</div>`;if(P.free)return h+`${slider('tl','電車',40,300,20,P.tl,'m')}${slider('tu','トンネル',60,600,20,P.tu,'m')}${slider('v','秒速',10,40,5,P.v,'m')}<div id="fr">${tunCalc(P)}</div><p class="ref">教科書 232ページ</p>`;
+ return h+`<p class="q">${P.q}</p>${fields(P)}${msgs(P)}${P.ok?next():`<div class="row">${btn('new','べつの問題')}</div>`}<p class="ref">教科書 232ページ</p>`}
+const tunCalc=P=>`<div class="say">先頭が進む道のり<br>${P.tu}＋${P.tl}＝<b>${P.tu+P.tl}m</b><br>かかる時間<br>${P.tu+P.tl}÷${P.v}＝<b>${about((P.tu+P.tl)/P.v)}秒</b></div>`;
+function uMeet(){const P=cur();return`<h2>${P.kind==='meet'?'2人はいつ出会う？':'いつ追いつく？'}</h2><div class="row">${btn('kind:meet','出会う',P.kind==='meet')}${btn('kind:chase','追いかける',P.kind==='chase')}</div><p class="q">${P.q}</p>${fields(P)}${msgs(P)}<h3>変わり方のきまりを見つけよう</h3><div class="tw" id="mt"></div>${P.ok?`<br>${next()}`:`<p style="margin-top:8px">スタートすると、2分後まで表がうまるよ。</p><div class="row">${btn('new','べつの問題')}</div>`}<p class="ref">教科書 240〜241ページ</p>`}
+const mkQuiz=()=>{const num4=P=>{const a=P.f[P.f.length-1],s=[a.a];for(const x of P.alts)if(s.length<4&&x>0&&isFinite(x)&&!s.some(y=>Math.abs(y-x)<.01))s.push(Math.round(x*100)/100);for(let k=1;s.length<4;k++)if(!s.some(y=>Math.abs(y-(a.a+k))<.01))s.push(a.a+k);s.sort((x,y)=>x-y);P.ch=s.map(x=>num(x)+a.u);P.r=s.findIndex(x=>Math.abs(x-a.a)<.001);return P};
+ const c=cmpCase('x');c.ch=[nmA(c.A),nmA(c.B)];c.r=c.A.d/c.A.t>c.B.d/c.B.t?0:1;c.q=`${nmA(c.A)}は${c.A.d}mを${c.A.t}秒、${nmA(c.B)}は${c.B.d}mを${c.B.t}秒で走りました。速いのはどちらですか。`;c.good=`1秒間あたりにすると、${c.A.d}÷${c.A.t}＝${c.A.d/c.A.t}（m）と、${c.B.d}÷${c.B.t}＝${c.B.d/c.B.t}（m）だね。`;c.to='cmp';
+ const u=unitP();u.q=`時速<b>${num(u.kmh)}km</b>は、秒速何mですか。`;u.good=`${num(u.kmh*1000)}÷60÷60＝${u.v}　秒速${u.v}m`;
+ const L=[['calc',calcP('v')],['calc',calcP('d')],['calc',calcP('t')],['unit',u],['tun',tunP()],['meet',meetP('meet')],['meet',meetP('chase')]].map(([k,P])=>{P.to=k;return num4(P)});return{i:0,res:[],qs:shuf([c,...L])}};
+function uQuiz(){const z=st.quiz;if(!z){const b=store.get('best',null);return`<h2>速さチャレンジ</h2><p>全部で8問。答えたあとに、3Dで動かしてたしかめられるよ。</p><button class="btn go" data-a="start">はじめる</button>${b!==null?`<p style="margin-top:14px">これまでの最高：<b>${b}問正解</b></p>`:''}<p class="ref">教科書 232、270ページ</p>`}
+ if(z.i>=z.qs.length){const g=z.res.filter(Boolean).length,N={cmp:'くらべる',calc:'求める',unit:'時速・分速・秒速',tun:'トンネル',meet:'いつ会える？'},ms=[...new Set(z.qs.filter((q,i)=>!z.res[i]).map(q=>q.to))];return`<h2>${g}問正解！</h2><div class="dots">${z.res.map(r=>`<i class="${r?'o':'x'}"></i>`).join('')}</div>${ms.length?`<p>まちがえた問題に合う練習：</p><div class="row">${ms.map(k=>btn('tab:'+k,N[k])).join('')}</div>`:'<div class="say good"><b>全問正解！</b> 速さ・道のり・時間の関係が、よくわかっているね。</div>'}<button class="btn go" data-a="start">もう一度（問題が変わります）</button>`}
+ const P=z.qs[z.i];return`<div class="dots" aria-label="${z.i+1}問目">${z.qs.map((_,i)=>`<i class="${i<z.res.length?(z.res[i]?'o':'x'):i===z.i?'n':''}"></i>`).join('')}</div><p class="ref" style="margin:0">${z.i+1}問目</p><p class="q"><b>${P.q}</b></p><div class="opts">${P.ch.map((c,i)=>`<button class="btn ${P.ok?(i===P.r?'good':i===P.pick?'bad':''):''}" data-a="q:${i}" ${P.ok?'disabled':''}>${c}</button>`).join('')}</div>${P.ok?`<div class="say ${P.pick===P.r?'good':'bad'}"><b>${P.pick===P.r?'正解！':'おしい！'}</b><br>${P.good}</div><button class="btn go" data-a="next">${z.i+1<z.qs.length?'次の問題':'結果を見る'}</button>`:''}`}
+
+/* ---------- 操作 ---------- */
+const make={cmp:n=>n==='free'?cmpFree():cmpCase(n||'d'),calc:u=>u==='free'?calcFree():calcP(u||'v'),unit:unitP,tun:f=>f==='free'?tunFree():tunP(),meet:k=>meetP(k||'meet')};
+const load=(P,keep)=>{st.P[tab]=P;setSc(P.sc);ui(keep)};
+const kindOf=P=>P.n||P.unk||P.kind||(P.free?'free':undefined);
+const go=()=>{if(t>=cs.T)t=0;playing=true;last=0;dirty=true;tick(true)};
+const home=()=>{cam.gy=-.12;cam.gp=.36;cam.zoom=1;dirty=true};
+function setTab(k){tab=k;chase=false;$('#vChase').setAttribute('aria-pressed','false');home();cam.snap=true;if(k==='quiz'){st.quiz=null;setSc(idle);ui()}else load(st.P[k]||make[k]())}
+const parse=s=>parseFloat((s||'').replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[,，]/g,''));
+function act(a){const[c,v]=a.split(':'),P=cur();
+ if(c==='tab')return setTab(v);
+ if(c==='case')return load(make.cmp(v));if(c==='unk')return load(make.calc(v));if(c==='kind')return load(make.meet(v));if(c==='tun')return load(make.tun(v));
+ if(c==='new')return load(make[tab](kindOf(P)));
+ if(c==='win'){const w=P.A.d/P.A.t>P.B.d/P.B.t?'A':'B';P.ok=true;P.miss=v!==w;P.msg=`<b>${v===w?'そのとおり！':'おしい！'} ${nmA(P[w])}のほうが速い。</b><br>${P.why}`;t=0;ui();return go()}
+ if(c==='veh'){st.cf.k=v;st.cf.v={bike:15,car:60,train:80,shin:240,plane:900}[v];return load(calcFree(),1)}
+ if(c==='hint'){P.hint++;ui(1);const e=$('#hintRow')||[...panel.querySelectorAll('.say')].pop();e&&e.scrollIntoView({block:'nearest'});return}
+ if(c==='chk'){P.val=P.f.map((f,i)=>$('#f'+i).value.trim());const x=P.val.map(parse);P.fo=P.f.map((f,i)=>Math.abs(x[i]-f.a)<.006);const b=P.fo.indexOf(false);if(b<0){P.ok=true;P.msg=`<b>そのとおり！</b><br>${P.good}`;t=0;ui(1);const e=panel.querySelector('.say');e&&e.scrollIntoView({block:'nearest'});return go()}P.msg=isNaN(x[b])?`${P.f[b].l}の数を入れてね。`:(P.f.length>1?`<b>${P.f[b].l}</b>：`:'')+P.wrong(x[b],b);return ui(1)}
+ if(c==='start'){st.quiz=mkQuiz();setSc(cur().sc);return ui()}
+ if(c==='q'){if(P.ok)return;P.pick=+v;P.ok=true;st.quiz.res.push(P.pick===P.r);t=0;ui(1);const g=panel.querySelector('.go');g&&g.scrollIntoView({block:'nearest'});return go()}
+ if(c==='next'){const z=st.quiz;z.i++;if(z.i>=z.qs.length){store.set('best',Math.max(z.res.filter(Boolean).length,store.get('best',0)));setSc(idle)}else setSc(cur().sc);home();return ui()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a);const n=e.target.closest('[data-tab]');if(n)setTab(n.dataset.tab)});
+panel.addEventListener('keydown',e=>{if(e.target.dataset.f!==undefined&&e.key==='Enter')act('chk')});
+panel.addEventListener('input',e=>{const x=e.target,P=cur();if(x.dataset.f!==undefined)P.val[+x.dataset.f]=x.value;if(!x.dataset.s)return;const k=x.dataset.s,v=+x.value,o=x.nextElementSibling;o.textContent=v+o.textContent.replace(/^[\d.]+/,'');
+ if(tab==='cmp'){const[r,q]=k.split('.');st.free[r][q]=v;st.P.cmp=cmpFree();const d=document.createElement('div');d.innerHTML=uCmp();$('#fr').innerHTML=d.querySelector('#fr').innerHTML}
+ if(tab==='calc'){st.cf[k]=v;st.P.calc=calcFree();$('#fr').innerHTML=freeCalc(st.P.calc)}if(tab==='tun'){st.tf[k]=v;st.P.tun=tunFree();$('#fr').innerHTML=tunCalc(st.P.tun)}setSc(cur().sc)});
+panel.addEventListener('change',e=>{const m=e.target.dataset.m;if(!m)return;st.free[m.toUpperCase()].k=e.target.value;load(cmpFree(),1)});
+$('#play').onclick=()=>{const P=cur();if(playing){playing=false;tick(true);return}if(tab==='cmp'&&P&&!P.ok&&!P.free){P.msg='先に、どちらが速いか予想してみよう。';return ui(1)}go()};
+$('#rew').onclick=()=>{t=0;playing=false;dirty=true;tick(true)};
+$('#seek').oninput=e=>{const P=cur();if(tab==='cmp'&&P&&!P.ok&&!P.free){e.target.value=0;return}playing=false;t=e.target.value/1000*cs.T;dirty=true;tick()};
+$('#vChase').onclick=e=>{chase=!chase;e.currentTarget.setAttribute('aria-pressed',chase);cam.zoom=1;dirty=true};$('#vHome').onclick=home;
+if(!document.documentElement.requestFullscreen)$('#full').hidden=true;$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+document.addEventListener('fullscreenchange',()=>$('#full').textContent=document.fullscreenElement?'もどす':'全画面');
+const ptr=new Map();let pinch=0;
+cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch{}ptr.set(e.pointerId,[e.clientX,e.clientY]);pinch=0});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.zoom=clamp(cam.zoom*pinch/d,.45,1.5);pinch=d}else turn(-dx*.006,dy*.005);dirty=true});
+const turn=(a,b)=>{cam.gy=clamp(cam.gy+a,-1.1,1.1);cam.gp=clamp(cam.gp+b,.1,1.4);dirty=true};
+for(const k of['pointerup','pointercancel'])cv.addEventListener(k,e=>{ptr.delete(e.pointerId);pinch=0});
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=clamp(cam.zoom*Math.exp(e.deltaY*.001),.45,1.5);dirty=true},{passive:false});
+cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(k){e.preventDefault();turn(...k)}if(e.key===' '){e.preventDefault();$('#play').click()}});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();$('#clock').textContent='ページを読みこみ直してください'});
+size();thumbs();size();ro.observe($('#stage'));setTab('cmp');requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
